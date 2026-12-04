@@ -170,16 +170,18 @@
     let dt = (t - last) / 1000;
     last = t;
     if (!(dt > 0)) dt = 0;
-    if (dt > 0.05) dt = 0.05;
     const sp = K.speed || 1;
+    let steps = sp;
     if (sp > 1) dt = 1 / 60;
+    else { if (dt > 0.25) dt = 0.25; steps = Math.max(1, Math.ceil(dt * 60 - 0.01)); }
+    const sdt = dt / steps;
     if (G.state === 'title') titleCam(dt);
-    for (let i = 0; i < sp; i++) {
+    for (let i = 0; i < steps; i++) {
       if (K.botMode) {
         if (G.state === 'perk') { const c = document.querySelector('#perkCards .card'); if (c) c.click(); }
-        else botDrive(dt);
+        else botDrive(sdt);
       }
-      K.update(dt);
+      K.update(sdt);
     }
     if (!K.settings.shake) G.shake = 0;
     ambient(dt);

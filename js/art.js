@@ -392,95 +392,123 @@
 
   // ================= 武器（朝右；ax/ay 为握把，mx 为枪口距离） =================
   A('w_pistol', cat(
-    '..EEEEEEE..',
-    '.EEEEEEEEE.',
-    '.EEEkkEEEE.',
-    '.EEE..kk...',
-    '.EEE.......',
-    '.EEE.......'), { ax: 3, ay: 3, mx: 9 });
+    '..EEEEEEEE..',
+    '.EWWWWWWWWE.',
+    '.EEEEEEEEEE.',
+    '.EEEkkkkEEE.',
+    '.EEE....kE..',
+    '.ddd...kk...',
+    '.ddd........',
+    '.ddd........'), { ax: 2, ay: 5, mx: 9 });
   A('w_smg', cat(
-    '..EEEEEEEEEE..',
-    '.EEEEEEEEEEEE.',
-    '.EEEkkkEEEEEE.',
-    '.EE....kkkEE..',
-    '.EE.....kk....',
-    '.EE...........',
-    '.EE...........'), { ax: 3, ay: 4, mx: 12 });
+    '..EEEEEEEEEEEE..',
+    '.EWWWWWWWWWWWWE.',
+    '.EEEEEEEEEEEEEE.',
+    '.EEEkkkkkEEEEEE.',
+    '.EE......kkkEE..',
+    '.EE.......kk....',
+    '.EE.............',
+    '.EE.............'), { ax: 2, ay: 5, mx: 13 });
   A('w_shotgun', cat(
-    '..nnnnnnnnEEEEEE',
-    '.nnnnnnnnEEEEEEE',
-    '.nnnkkkEEEEEEEE.',
-    '.nn....kkkEE....',
-    '.nn.....kk......',
-    '.nn.............'), { ax: 3, ay: 4, mx: 15 });
+    '..nnnnnnnnEEEEEEEE',
+    '.nnnnnnnnEWWWWWWWE',
+    '.nnnkkkEEEEEEEEEE.',
+    '.nn....kkkEEEE....',
+    '.nn.....kk........',
+    '.nn...............',
+    '.nn...............'), { ax: 2, ay: 4, mx: 15 });
   A('w_sniper', cat(
-    '..ddddddddEEEEEEEE',
-    '.ddddddddEEEEEEEEE',
-    '.dddEEEEEkkkkEEEEE',
-    '.dd..........kk...',
-    '.dd...............'), { ax: 3, ay: 3, mx: 17 });
+    '......cccc..........',
+    '.....cCCCCc.........',
+    '..ddddddddEEEEEEEEEE',
+    '.ddddddddEWWWWWWWWWE',
+    '.dddEEEEEkkkkEEEEEEE',
+    '.dd...........kk....',
+    '.dd.................'), { ax: 2, ay: 4, mx: 17 });
   A('w_laser', cat(
-    '..aaaaaaaaaa..',
-    '.aAAAAAAAAAAa.',
-    '.aAAccccAAAAa.',
-    '.aAAcCCcAAAAa.',
-    '.aAAccccAAAAa.',
-    '.aAAAAAAAAAAa.',
-    '..aaaaaaaaaa..'), { ax: 4, ay: 3, mx: 12 });
+    '..aaaaaaaaaaa..',
+    '.aAAAAAAAAAAAa.',
+    '.aAAccccccCAAa.',
+    '.aAAcCCCCCcAAa.',
+    '.aAAccccccCAAa.',
+    '.aAAAAAAAAAAAa.',
+    '..aaAAAAAAAAa..',
+    '....aa....aa...'), { ax: 3, ay: 4, mx: 12 });
   A('w_rocket', cat(
-    '...GGGGGGGGGGGGG',
-    '..GGLLLLLLLLLLGG',
-    '.GGGGLLLLLLLLGGG',
-    '.GGGkkkkkkkkGGGG',
-    '.GGG........GGGG',
-    '.GGG............',
-    '.GGG............'), { ax: 4, ay: 5, mx: 15 });
+    '...GGGGGGGGGGGGGG.',
+    '..GGLLLLLLLLLLLLGG',
+    '.GGGGLLLLLLLLLLGGG',
+    '.GGGkkkkkkkkkkGGGG',
+    '.GGGrrrrrrrrrrGGGG',
+    '.GGG..........GGGG',
+    '.GGG..............',
+    '.GGG..............',
+    '.GGG..............'), { ax: 3, ay: 6, mx: 15 });
   A('w_minigun', cat(
-    '..ssssssssssss..',
-    '.sSSSSSSSSSSSSs.',
-    '.sSSkkkkkkkkSSs.',
-    '.sSS........SSs.',
-    '.sSS............',
-    '.sSS............'), { ax: 4, ay: 4, mx: 14 });
+    '..sssssssssssss..',
+    '.sSSSSSSSSSSSSSs.',
+    '.sSSkkkkkkkkkSSs.',
+    '.sSS........SSs..',
+    '.sSS.............',
+    '.sSS.............',
+    '.sSS.............',
+    '.sSS.............'), { ax: 3, ay: 5, mx: 14 });
   A('w_flame', cat(
-    '..RRRRRRRRoooooo',
-    '.RRRRRRRRooooOOo',
-    '.RRkkkkRRoOOOOo.',
-    '.RR.....ooOOoo..',
-    '.RR......ooo....',
-    '.RR.............'), { ax: 3, ay: 4, mx: 15 });
+    '..RRRRRRRRooooooo',
+    '.RWWWWWWWRooOOOOo',
+    '.RRRRRRRRRoOOOOOo',
+    '.RRkkkkRRRooOOoo.',
+    '.RR.....RRo.ooo..',
+    '.RR......RR......',
+    '.RR..............',
+    '.RR..............'), { ax: 2, ay: 5, mx: 15 });
   A('w_ice', cat(
-    '..nnnnnnCCCCCC..',
-    '.nnnnnnnCCcCCCC.',
+    '..nnnnnnCCCC....',
+    '.nnnnnnnCCCCCC..',
     '.nnnkkkCCCCCCCC.',
-    '.nn.............'), { ax: 3, ay: 2, mx: 14 });
+    '.nn....cCCCCCCc.',
+    '.nn.....cCCCCc..',
+    '.nn......ccc....',
+    '.nn.............'), { ax: 2, ay: 3, mx: 13 });
   A('w_thunder', cat(
-    '..nnnnnnnyyyyy..',
-    '.nnnnnnnyYYyyyy.',
+    '..nnnnnnyyyy....',
+    '.nnnnnnnyYYYYy..',
     '.nnnkkkyyyyyyyy.',
-    '.nn.............'), { ax: 3, ay: 2, mx: 14 });
+    '.nn....yYYYYYYy.',
+    '.nn.....yyyyyy..',
+    '.nn......yyy....',
+    '.nn.............'), { ax: 2, ay: 3, mx: 13 });
   A('w_shuriken', cat(
-    '...ee...',
-    '..eEEe..',
-    '.eEEEEe.',
-    'eEEkkEEe',
-    'eEEkkEEe',
-    '.eEEEEe.',
-    '..eEEe..',
-    '...ee...'), { ax: 4, ay: 4, mx: 5 });
+    '....e....',
+    '...eEe...',
+    '..eEEEe..',
+    '.eEEkEEe.',
+    'eEEkkkEEe',
+    '.eEEkEEe.',
+    '..eEEEe..',
+    '...eEe...',
+    '....e....'), { ax: 4, ay: 4, mx: 5 });
+  A('w_wand', cat(
+    '..nnnnnnmm..',
+    '.nnnnnnmmmm.',
+    '.nnkkkmmMMm.',
+    '.nn.....mm..',
+    '.nn.........'), { ax: 2, ay: 2, mx: 9 });
   A('w_sword', cat(
-    '........wWWWWWW.',
-    'nnnn.yywWWWWWWWW',
-    'nnnn.yywWWWWWWWW',
-    '........wWWWWWW.'), { ax: 3, ay: 2, mx: 15 });
+    '............wWWWW.',
+    'nnnn.yy....wWWWWWW',
+    'nnnnkyyywwwWWWWWWW',
+    'nnnn.yy....wWWWWWW',
+    '............wWWWW.'), { ax: 2, ay: 2, mx: 16 });
   A('w_gsword', cat(
-    '..............wWWWW.',
-    '.............wWWWWWW',
-    'nnnn.yyy.....wWWWWWW',
-    'nnnn.yyyywwwwWWWWWWW',
-    'nnnn.yyy.....wWWWWWW',
-    '.............wWWWWWW',
-    '..............wWWWW.'), { ax: 3, ay: 3, mx: 19 });
+    '................wWWWW.',
+    '...............wWWWWWW',
+    '..............wWWWWWWW',
+    'nnnn.yyyy.....wWWWWWWW',
+    'nnnnkyyyywwwwwWWWWWWWW',
+    'nnnn.yyyy.....wWWWWWWW',
+    '...............wWWWWWW',
+    '................wWWWW.'), { ax: 3, ay: 4, mx: 19 });
 
   // ================= 场景物件 =================
   A('crate', cat(

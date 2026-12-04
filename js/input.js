@@ -72,7 +72,7 @@
       const d = Math.hypot(dx, dy);
       if (d > MAXR) { dx = dx / d * MAXR; dy = dy / d * MAXR; }
       knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-      if (d < MAXR * 0.2) { I.jx = 0; I.jy = 0; } else { I.jx = dx / MAXR; I.jy = dy / MAXR; }
+      if (d < MAXR * 0.12) { I.jx = 0; I.jy = 0; } else { const k = Math.min(1, (d - MAXR * 0.12) / (MAXR * 0.7)); I.jx = dx / d * k; I.jy = dy / d * k; }
       e.preventDefault();
     });
     const jend = (e) => {

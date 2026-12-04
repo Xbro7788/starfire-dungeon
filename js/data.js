@@ -14,20 +14,22 @@
   // type: gun | melee | beam | flame
   K.WEAPONS = {
     pistol: { name: '手枪', spr: 'w_pistol', mx: 9, type: 'gun', dmg: 4, rate: 4.5, energy: 0, speed: 270, spread: 0.04, pellets: 1, range: 210, sfx: 'pistol', col: '#ffd95a', br: 2 },
-    smg: { name: '冲锋枪', spr: 'w_smg', mx: 12, type: 'gun', dmg: 3, rate: 11, energy: 1, speed: 290, spread: 0.12, pellets: 1, range: 190, sfx: 'smg', col: '#ffd95a', br: 2 },
+    smg: { name: '冲锋枪', spr: 'w_smg', mx: 13, type: 'gun', dmg: 3, rate: 11, energy: 1, speed: 290, spread: 0.12, pellets: 1, range: 190, sfx: 'smg', col: '#ffd95a', br: 2 },
     shotgun: { name: '霰弹枪', spr: 'w_shotgun', mx: 15, type: 'gun', dmg: 4, rate: 1.5, energy: 2, speed: 250, spread: 0.4, pellets: 6, range: 120, sfx: 'shotgun', col: '#f7a440', br: 2 },
     sniper: { name: '狙击步枪', spr: 'w_sniper', mx: 17, type: 'gun', dmg: 22, rate: 1.1, energy: 4, speed: 430, spread: 0, pellets: 1, range: 330, pierce: 3, sfx: 'sniper', col: '#f6f7fb', br: 3 },
     laser: { name: '激光枪', spr: 'w_laser', mx: 12, type: 'beam', dmg: 5, rate: 7, energy: 1, range: 210, sfx: 'laser', col: '#4fd3c4' },
     rocket: { name: '火箭筒', spr: 'w_rocket', mx: 15, type: 'gun', dmg: 26, rate: 0.9, energy: 6, speed: 170, spread: 0.02, pellets: 1, range: 260, explode: 38, sfx: 'rocket', col: '#e8733a', br: 3 },
     minigun: { name: '重机枪', spr: 'w_minigun', mx: 14, type: 'gun', dmg: 3, rate: 14, energy: 1, speed: 310, spread: 0.17, pellets: 1, range: 210, sfx: 'smg', col: '#f7a440', br: 2 },
     flame: { name: '火焰喷射器', spr: 'w_flame', mx: 15, type: 'flame', dmg: 2.2, rate: 14, energy: 1, range: 72, sfx: 'flame', col: '#f7a440' },
-    ice: { name: '冰霜法杖', spr: 'w_ice', mx: 14, type: 'gun', dmg: 7, rate: 2.2, energy: 3, speed: 170, spread: 0, pellets: 1, range: 220, slow: 2.5, sfx: 'magic', col: '#9af3ea', br: 3 },
-    thunder: { name: '雷霆法杖', spr: 'w_thunder', mx: 14, type: 'gun', dmg: 9, rate: 1.6, energy: 4, speed: 240, spread: 0, pellets: 1, range: 220, chain: 3, sfx: 'zap', col: '#fff2a6', br: 3 },
+    ice: { name: '冰霜法杖', spr: 'w_ice', mx: 13, type: 'gun', dmg: 7, rate: 2.2, energy: 3, speed: 170, spread: 0, pellets: 1, range: 220, slow: 2.5, sfx: 'magic', col: '#9af3ea', br: 3 },
+    thunder: { name: '雷霆法杖', spr: 'w_thunder', mx: 13, type: 'gun', dmg: 9, rate: 1.6, energy: 4, speed: 240, spread: 0, pellets: 1, range: 220, chain: 3, sfx: 'zap', col: '#fff2a6', br: 3 },
+    wand: { name: '学徒法杖', spr: 'w_wand', mx: 9, type: 'gun', dmg: 3, rate: 3.5, energy: 0, speed: 240, spread: 0.06, pellets: 1, range: 180, sfx: 'magic', col: '#d57ae0', br: 2 },
     shuriken: { name: '手里剑', spr: 'w_shuriken', mx: 5, type: 'gun', dmg: 6, rate: 4, energy: 0, speed: 300, spread: 0.05, pellets: 1, range: 150, bounce: 2, rot: true, sfx: 'throw', col: '#c9cfe0', br: 2 },
-    sword: { name: '骑士剑', spr: 'w_sword', mx: 15, type: 'melee', dmg: 12, rate: 2.6, energy: 0, reach: 28, arc: 1.9, sfx: 'swing' },
+    sword: { name: '骑士剑', spr: 'w_sword', mx: 16, type: 'melee', dmg: 12, rate: 2.6, energy: 0, reach: 28, arc: 1.9, sfx: 'swing' },
     gsword: { name: '巨剑', spr: 'w_gsword', mx: 19, type: 'melee', dmg: 26, rate: 1.5, energy: 0, reach: 38, arc: 2.5, knock: 1.7, sfx: 'swing2' }
   };
   K.WEAPON_IDS = Object.keys(K.WEAPONS);
+  K.DROP_IDS = K.WEAPON_IDS.filter((id) => id !== 'wand');
 
   K.makeWeapon = function (id, rar) {
     const d = K.WEAPONS[id];
@@ -44,21 +46,21 @@
     return Math.max(min || 0, v);
   };
   K.rollWeapon = function (depth, minRar) {
-    const id = K.pick(K.WEAPON_IDS);
+    const id = K.pick(K.DROP_IDS);
     return K.makeWeapon(id, K.rollRarity(depth, minRar));
   };
 
   K.CLASSES = [
     {
-      id: 'knight', name: '骑士', spr: 'knight', hp: 8, shield: 4, energy: 180, speed: 92, start: 'pistol',
+      id: 'knight', name: '骑士', spr: 'knight', hp: 8, shield: 4, energy: 180, speed: 110, start: 'pistol',
       skill: { name: '双持', icon: 'sk_knight', cd: 14, desc: '5 秒内双手各持一把武器同时开火，且不消耗能量' }
     },
     {
-      id: 'rogue', name: '游侠', spr: 'rogue', hp: 6, shield: 3, energy: 200, speed: 104, start: 'shuriken',
+      id: 'rogue', name: '游侠', spr: 'rogue', hp: 6, shield: 3, energy: 200, speed: 124, start: 'shuriken',
       skill: { name: '闪避', icon: 'sk_rogue', cd: 5, desc: '向移动方向翻滚冲刺，期间无敌，之后 3 秒必定暴击' }
     },
     {
-      id: 'mage', name: '法师', spr: 'mage', hp: 6, shield: 5, energy: 320, speed: 90, start: 'ice',
+      id: 'mage', name: '法师', spr: 'mage', hp: 6, shield: 5, energy: 320, speed: 106, start: 'ice', start2: 'wand',
       skill: { name: '冰封', icon: 'sk_mage', cd: 16, desc: '冻结房间内所有敌人 4 秒并造成伤害' }
     }
   ];

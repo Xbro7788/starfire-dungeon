@@ -121,7 +121,7 @@
       const g = vigCv.getContext('2d');
       const r = Math.hypot(V.w, V.h) / 2;
       const gr = g.createRadialGradient(V.w / 2, V.h / 2, r * 0.55, V.w / 2, V.h / 2, r);
-      gr.addColorStop(0, 'rgba(6,4,12,0)'); gr.addColorStop(1, 'rgba(6,4,12,0.62)');
+      gr.addColorStop(0, 'rgba(6,4,12,0)'); gr.addColorStop(1, 'rgba(6,4,12,0.42)');
       g.fillStyle = gr; g.fillRect(0, 0, V.w, V.h);
     }
   }
@@ -182,9 +182,12 @@
     const frame = p.moving ? [0, 1, 0, 2][Math.floor(p.walkT) % 4] : 0;
     const bob = p.moving ? 0 : (Math.floor(G.time * 2.5) % 2);
     const up = Math.sin(p.aim) < -0.25;
-    const hx = p.x - cx + p.face * 3, hy = p.y - 1 - cy;
-    if (up) drawWeapon(g, p.weapons[p.cur].d.spr, hx, hy, p.aim, p.recoil * 2);
-    if (p.dual && p.weapons[1 - p.cur]) drawWeapon(g, p.weapons[1 - p.cur].d.spr, p.x - cx - p.face * 3, p.y - 1 - cy, p.aim, p.recoil * 2);
+    const swing = p.slashT > 0;
+    const hx = p.x - cx + p.face * 3, hy = p.y - cy;
+    if (!swing) {
+      if (up) drawWeapon(g, p.weapons[p.cur].d.spr, hx, hy, p.aim, p.recoil * 2);
+      if (p.dual && p.weapons[1 - p.cur]) drawWeapon(g, p.weapons[1 - p.cur].d.spr, p.x - cx - p.face * 3, p.y - cy, p.aim, p.recoil * 2);
+    }
     const name = p.cls.spr + frame;
     g.save();
     g.translate(Math.round(p.x - cx), Math.round(feetY - cy - bob));
@@ -197,7 +200,7 @@
       g.drawImage(w.c, -Math.floor(w.w / 2) - 1, -w.h - 1);
     }
     g.restore();
-    if (!up) drawWeapon(g, p.weapons[p.cur].d.spr, hx, hy, p.aim, p.recoil * 2);
+    if (!up && !swing) drawWeapon(g, p.weapons[p.cur].d.spr, hx, hy, p.aim, p.recoil * 2);
     if (p.skillT > 0) {
       g.globalAlpha = 0.5;
       g.drawImage(K.glow('#f7a440', 16), Math.round(p.x - cx - 16), Math.round(p.y - cy - 20));
@@ -254,15 +257,13 @@
     const L = G.level, mx = V.w - 70, my = 4;
     g.fillStyle = 'rgba(20,18,31,0.55)'; g.fillRect(mx - 2, my - 2, 5 * 9 + 3, 3 * 7 + 3);
     for (const r of L.rooms) {
-      const known = r.visited || r.nb.some((n2) => n2.visited);
-      if (!known) continue;
       const x = mx + r.gx * 9, y = my + r.gy * 7;
       if (r.visited) {
         g.fillStyle = r.type === 'boss' ? '#d2434b' : r.type === 'exit' ? '#d57ae0' : r.type === 'shop' ? '#ffd95a' : r.type === 'treasure' ? '#4fd3c4' : (r === G.room && Math.floor(G.time * 4) % 2 ? '#f6f7fb' : '#8b8fa3');
         g.fillRect(x, y, 7, 5);
       } else { g.fillStyle = '#3d3a52'; g.fillRect(x + 1, y + 1, 5, 3); }
       for (const nb of r.nb) {
-        if (nb.id < r.id || !(r.visited || nb.visited)) continue;
+        if (nb.id < r.id) continue;
         g.fillStyle = '#5a5872';
         if (nb.gx > r.gx) g.fillRect(x + 7, y + 2, 2, 1);
         else if (nb.gy > r.gy) g.fillRect(x + 3, y + 5, 1, 2);
@@ -397,18 +398,32 @@
     }
     // 斩击
     for (const s of G.slashes) {
-      const k = s.t / s.dur, ws = K.S(s.spr);
-      const a0 = s.a - s.arc / 2, a1 = s.a + s.arc / 2, cur = a0 + (a1 - a0) * k;
+      const ws = K.S(s.spr), o = s.owner;
+      const hx = Math.round((o ? o.x : s.x) - cx + s.face * 3), hy = Math.round((o ? o.y : s.y) - cy);
+      const dir = s.face < 0 ? -1 : 1;
+      const a0 = s.a - dir * s.arc / 2, a1 = s.a + dir * s.arc / 2;
+      const t0 = 0.04, t1 = s.dur * 0.78;
+      let u = (s.t - t0) / (t1 - t0);
+      u = u < 0 ? 0 : u > 1 ? 1 : u;
+      const cur = a0 - 0.35 * dir + (a1 - a0 + 0.35 * dir) * (1 - (1 - u) * (1 - u));
+      const fade = 1 - Math.max(0, (s.t - t1) / (s.dur - t1));
+      if (u > 0) {
+        const col = s.foe ? '#ff6b8b' : '#f6f7fb';
+        g.lineCap = 'round';
+        const lay = [[6, 0.2, col], [3, 0.45, col], [1, 0.9, '#ffffff']];
+        for (const l of lay) {
+          g.globalAlpha = l[1] * fade;
+          g.strokeStyle = l[2]; g.lineWidth = l[0];
+          g.beginPath(); g.arc(hx, hy, s.reach * 0.92, a0, cur, a0 > cur); g.stroke();
+        }
+        g.lineCap = 'butt';
+      }
+      g.globalAlpha = fade;
       g.save();
-      g.globalAlpha = 1 - k * 0.6;
-      g.translate(Math.round(s.x - cx), Math.round(s.y - cy));
+      g.translate(hx, hy);
       g.rotate(cur);
-      g.drawImage(ws.c, Math.round(s.reach * 0.35), -Math.round(ws.ay) - 1);
+      g.drawImage(ws.c, -Math.round(ws.ax) - 1, -Math.round(ws.ay) - 1);
       g.restore();
-      g.globalAlpha = 0.5 * (1 - k);
-      g.strokeStyle = s.foe ? '#ff6b8b' : '#f6f7fb';
-      g.lineWidth = 2;
-      g.beginPath(); g.arc(Math.round(s.x - cx), Math.round(s.y - cy), s.reach * (0.6 + 0.4 * k), a0, cur); g.stroke();
       g.globalAlpha = 1;
     }
     // 光束
@@ -494,8 +509,8 @@
       g.drawImage(K.glow(b.col, r), Math.round(b.x - cx - r), Math.round(b.y - cy - r));
     }
     for (const l of G.lights) {
-      const r = l.r * 0.7 * (l.life / l.max) + 4;
-      g.globalAlpha = 0.5;
+      const r = l.r * 0.45 * (l.life / l.max) + 3;
+      g.globalAlpha = 0.32;
       g.drawImage(K.glow(l.col, r), Math.round(l.x - cx - r), Math.round(l.y - cy - r));
     }
     for (const q of G.parts) {

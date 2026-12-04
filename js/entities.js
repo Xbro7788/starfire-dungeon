@@ -44,11 +44,11 @@
     const c = K.CLASSES.find((x) => x.id === clsId) || K.CLASSES[0];
     G.player = {
       cls: c, x: 0, y: 0, r: 5, speed: c.speed, hp: c.hp, maxHp: c.hp, shield: c.shield, maxShield: c.shield, shieldT: 0,
-      energy: c.energy, maxEnergy: c.energy, coins: 0, weapons: [K.makeWeapon(c.start, 0), null], cur: 0,
+      energy: c.energy, maxEnergy: c.energy, coins: 0, weapons: [K.makeWeapon(c.start, 0), c.start2 ? K.makeWeapon(c.start2, 0) : null], cur: 0,
       fireCd: 0, skillCd: 0, skillT: 0, dual: false, invuln: 0, aim: 0, face: 1, walkT: 0, moving: false, moveA: 0, vx: 0, vy: 0,
       kx: 0, ky: 0, dashT: 0, dashX: 0, dashY: 0, lvl: 1, xp: 0, xpNext: 32,
       dmgMul: 1, rateMul: 1, crit: 0.05, energyMul: 1, pierce: 0, bounce: 0, magnet: 1, leech: 0, cdMul: 1,
-      shieldRegen: 1, revive: 0, killBoom: 0, coinMul: 1, perks: [], dead: false, recoil: 0, hurtFlash: 0, critBuff: 0, switchT: 0, target: null, noE: -10
+      shieldRegen: 1, revive: 0, killBoom: 0, coinMul: 1, perks: [], dead: false, recoil: 0, hurtFlash: 0, critBuff: 0, switchT: 0, target: null, noE: -10, slashT: 0
     };
     G.stats = { kills: 0, coins: 0, time: 0, dmg: 0, rooms: 0, depth: 1 };
     G.pendingPerks = 0; G.winT = 0; G.deadT = 0;
@@ -60,6 +60,7 @@
     G.depth = depth;
     G.stats.depth = Math.max(G.stats.depth, depth);
     const L = G.level = K.genLevel(depth);
+    for (let i = 0; i < L.reveal.length; i++) L.reveal[i] = L.tiles[i] ? 1 : 0;
     const p = G.player;
     p.x = L.startX; p.y = L.startY; p.kx = p.ky = 0;
     G.enemies.length = 0; G.bullets.length = 0; G.pickups.length = 0; G.parts.length = 0;
@@ -302,10 +303,9 @@
       if (e.st === 'wind') {
         e.stT -= dt;
         if (e.stT <= 0) {
-          e.st = 'strike'; e.stT = 0.2;
-          G.slashes.push({ x: e.x, y: e.y - 3, a: e.aimA, arc: 1.8, reach: reach + 6, t: 0, dur: 0.14, spr: 'w_sword', face: e.face, foe: true });
+          e.st = 'strike'; e.stT = 0.28;
+          G.slashes.push({ x: e.x, y: e.y - 1, a: e.aimA, arc: 1.8, reach: reach + 6, t: 0, dur: 0.28, hitT: 0.11, spr: 'w_sword', face: e.face, foe: true, dmg: e.dmg, done: false });
           K.audio.sfx('swing');
-          if (d < reach + 4) K.hurtPlayer(e.dmg, e.x, e.y);
         }
       } else if (e.st === 'strike') {
         e.stT -= dt;
@@ -691,17 +691,9 @@
     const hx = p.x + p.face * (side ? -3 : 2), hy = p.y - 3;
     const c = Math.cos(a), s = Math.sin(a);
     if (d.type === 'melee') {
-      const reach = d.reach;
-      G.slashes.push({ x: p.x, y: p.y - 3, a, arc: d.arc, reach, t: 0, dur: 0.16, spr: d.spr, face: p.face });
-      for (const e of G.enemies) {
-        if (e.dead) continue;
-        const dx = e.x - p.x, dy = e.y - p.y, dd = Math.hypot(dx, dy);
-        if (dd < reach + e.r && Math.abs(K.angDiff(Math.atan2(dy, dx), a)) < d.arc / 2 + 0.35) K.damageEnemy(e, dmg, crit, p.x, p.y, 110 * (d.knock || 1));
-      }
-      const tx = Math.floor((p.x + c * reach * 0.7) / 16), ty = Math.floor((p.y + s * reach * 0.7) / 16);
-      const pr = L.propAt.get(ty * L.w + tx);
-      if (pr && pr.hp) K.damageProp(pr, dmg);
-      K.shakeAdd(d.knock ? 3 : 1.5);
+      G.slashes.push({ owner: p, x: p.x, y: p.y - 1, a, arc: d.arc, reach: d.reach, t: 0, dur: 0.24, hitT: 0.09, spr: d.spr, face: p.face, dmg, crit, knock: 110 * (d.knock || 1), done: false });
+      p.slashT = 0.24;
+      p.kx += c * 70; p.ky += s * 70;
     } else if (d.type === 'beam') {
       let x = hx, y = hy, len = 0;
       while (len < d.range) {
@@ -747,8 +739,8 @@
           }
         }
       }
-      G.lights.push({ x: hx + c * 8, y: hy + s * 8, r: 34, col: d.col, life: 0.07, max: 0.07 });
-      if (d.type !== 'flame') K.burst(hx + c * 8, hy + s * 8, 3, d.col, 60, { life: 0.12, glow: true });
+      G.lights.push({ x: hx + c * 8, y: hy + s * 8, r: 26, col: d.col, life: 0.06, max: 0.06 });
+      if (d.type !== 'flame') K.burst(hx + c * 8, hy + s * 8, 2, d.col, 50, { life: 0.1, glow: true });
     }
     K.audio.sfx(d.sfx);
     p.recoil = 1;
@@ -808,6 +800,7 @@
     if (p.fireCd > 0) p.fireCd -= dt;
     if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 9);
+    if (p.slashT > 0) p.slashT -= dt;
     if (p.skillT > 0) { p.skillT -= dt; if (p.skillT <= 0) p.dual = false; }
     if (p.shield < p.maxShield) {
       p.shieldT -= dt;
@@ -1115,6 +1108,25 @@
   }
 
   // ================= 每帧 =================
+  function applySlash(s) {
+    const L = G.level;
+    if (s.foe) {
+      const p = G.player;
+      if (Math.hypot(p.x - s.x, p.y - s.y) < s.reach) K.hurtPlayer(s.dmg, s.x, s.y);
+      return;
+    }
+    const p = s.owner;
+    for (const e of G.enemies.slice()) {
+      if (e.dead) continue;
+      const dx = e.x - p.x, dy = e.y - p.y;
+      if (Math.hypot(dx, dy) < s.reach + e.r && Math.abs(K.angDiff(Math.atan2(dy, dx), s.a)) < s.arc / 2 + 0.35) K.damageEnemy(e, s.dmg, s.crit, p.x, p.y, s.knock);
+    }
+    const tx = Math.floor((p.x + Math.cos(s.a) * s.reach * 0.7) / 16), ty = Math.floor((p.y + Math.sin(s.a) * s.reach * 0.7) / 16);
+    const pr = L.propAt.get(ty * L.w + tx);
+    if (pr && pr.hp) K.damageProp(pr, s.dmg);
+    K.shakeAdd(s.knock > 150 ? 3 : 1.5);
+  }
+
   function updateFx(dt) {
     for (let i = G.parts.length - 1; i >= 0; i--) {
       const q = G.parts[i];
@@ -1129,7 +1141,12 @@
       t.life -= dt; t.y += t.vy * dt; t.vy *= Math.exp(-4 * dt);
       if (t.life <= 0) G.texts.splice(i, 1);
     }
-    for (let i = G.slashes.length - 1; i >= 0; i--) { G.slashes[i].t += dt; if (G.slashes[i].t >= G.slashes[i].dur) G.slashes.splice(i, 1); }
+    for (let i = G.slashes.length - 1; i >= 0; i--) {
+      const s = G.slashes[i];
+      s.t += dt;
+      if (!s.done && s.t >= s.hitT) { s.done = true; applySlash(s); }
+      if (s.t >= s.dur) G.slashes.splice(i, 1);
+    }
     for (let i = G.beams.length - 1; i >= 0; i--) { G.beams[i].t -= dt; if (G.beams[i].t <= 0) G.beams.splice(i, 1); }
     for (let i = G.lights.length - 1; i >= 0; i--) { G.lights[i].life -= dt; if (G.lights[i].life <= 0) G.lights.splice(i, 1); }
     for (let i = G.zones.length - 1; i >= 0; i--) {
@@ -1153,8 +1170,8 @@
   function updateCamera(dt) {
     const p = G.player, V = K.view;
     if (!p || G.state === 'title') return;
-    const tx = p.x - V.w / 2 + Math.cos(p.aim) * 10, ty = p.y - V.h / 2 - 6 + Math.sin(p.aim) * 6;
-    const f = 1 - Math.exp(-9 * dt);
+    const tx = p.x - V.w / 2, ty = p.y - V.h / 2 - 6;
+    const f = 1 - Math.exp(-16 * dt);
     G.cam.x += (tx - G.cam.x) * f; G.cam.y += (ty - G.cam.y) * f;
   }
 

@@ -242,33 +242,58 @@
     return t === WALL || t === VOID || t === DOOR || L.blocked[i] === 1;
   };
 
-  /** 圆形（按 AABB）移动，返回是否发生碰撞 */
+  function boxSolid(L, x, y, r) {
+    const x0 = Math.floor((x - r) / 16), x1 = Math.floor((x + r - 0.01) / 16);
+    const y0 = Math.floor((y - r) / 16), y1 = Math.floor((y + r - 0.01) / 16);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (K.solidAt(L, tx, ty)) return true;
+    return false;
+  }
+
+  /** 若实体已卡在实心格里（例如门在脚下关闭），就近挪到空位 */
+  function unstick(L, e) {
+    if (!boxSolid(L, e.x, e.y, e.r)) return;
+    for (let k = 1; k <= 14; k++) {
+      const d = [[k, 0], [-k, 0], [0, k], [0, -k]];
+      for (let i = 0; i < 4; i++) {
+        if (!boxSolid(L, e.x + d[i][0], e.y + d[i][1], e.r)) { e.x += d[i][0]; e.y += d[i][1]; return; }
+      }
+    }
+  }
+
+  /** 按 AABB 移动；被墙角卡住时沿垂直方向滑移最多 4px，返回是否发生碰撞 */
   K.moveEnt = function (L, e, dx, dy, ghost) {
+    unstick(L, e);
     let hit = false;
     const r = e.r;
     if (dx) {
-      let nx = e.x + dx;
-      const top = Math.floor((e.y - r) / 16), bot = Math.floor((e.y + r - 0.01) / 16);
-      if (dx > 0) {
-        const tx = Math.floor((nx + r) / 16);
-        for (let ty = top; ty <= bot; ty++) if (K.solidAt(L, tx, ty)) { nx = tx * 16 - r - 0.01; hit = true; break; }
-      } else {
-        const tx = Math.floor((nx - r) / 16);
-        for (let ty = top; ty <= bot; ty++) if (K.solidAt(L, tx, ty)) { nx = (tx + 1) * 16 + r + 0.01; hit = true; break; }
-      }
-      e.x = nx;
+      const nx = e.x + dx;
+      if (boxSolid(L, nx, e.y, r)) {
+        let ok = false;
+        if (!ghost) {
+          for (let k = 1; k <= 4 && !ok; k++) {
+            for (let s = -1; s <= 1 && !ok; s += 2) {
+              const ny = e.y + s * k;
+              if (!boxSolid(L, nx, ny, r)) { e.x = nx; e.y = ny; ok = true; }
+            }
+          }
+        }
+        if (!ok) hit = true;
+      } else e.x = nx;
     }
     if (dy) {
-      let ny = e.y + dy;
-      const lf = Math.floor((e.x - r) / 16), rt = Math.floor((e.x + r - 0.01) / 16);
-      if (dy > 0) {
-        const ty = Math.floor((ny + r) / 16);
-        for (let tx = lf; tx <= rt; tx++) if (K.solidAt(L, tx, ty)) { ny = ty * 16 - r - 0.01; hit = true; break; }
-      } else {
-        const ty = Math.floor((ny - r) / 16);
-        for (let tx = lf; tx <= rt; tx++) if (K.solidAt(L, tx, ty)) { ny = (ty + 1) * 16 + r + 0.01; hit = true; break; }
-      }
-      e.y = ny;
+      const ny = e.y + dy;
+      if (boxSolid(L, e.x, ny, r)) {
+        let ok = false;
+        if (!ghost) {
+          for (let k = 1; k <= 4 && !ok; k++) {
+            for (let s = -1; s <= 1 && !ok; s += 2) {
+              const nx = e.x + s * k;
+              if (!boxSolid(L, nx, ny, r)) { e.x = nx; e.y = ny; ok = true; }
+            }
+          }
+        }
+        if (!ok) hit = true;
+      } else e.y = ny;
     }
     return hit;
   };
