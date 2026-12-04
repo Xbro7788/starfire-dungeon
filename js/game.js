@@ -4,7 +4,7 @@
   const K = window.K, G = K.G;
 
   K.settings = { mus: 0.6, sfx: 0.8, light: true, shake: true, vib: true };
-  K.view = { x: 0, y: 0, w: 320, h: 180, scale: 2 };
+  K.view = { x: 0, y: 0, w: 320, h: 180, scale: 4 };
   const SAVE_KEY = 'starfire_knight_v1';
   K.save = { best: 0, kills: 0, runs: 0, wins: 0 };
   K.persist = function () {
@@ -16,24 +16,41 @@
       if (s) { Object.assign(K.save, s.save || {}); Object.assign(K.settings, s.settings || {}); }
     } catch (e) { /* 忽略 */ }
   }
+  const LEVELS = () => K.BIOMES.length * 3;
 
-  // ---------- 布局：横屏全屏；竖屏上方画面、下方操作区 ----------
+  // ---------- 布局：强制横屏 + 整数倍设备像素缩放（彻底消除毛刺） ----------
   const cv = document.getElementById('game');
   K.canvasEl = cv;
+  const MIN_W = 310, MIN_H = 175, MAX_W = 480, MAX_H = 270;
   function layout() {
     const W = window.innerWidth, H = window.innerHeight;
     const portrait = H > W * 1.05;
     document.body.classList.toggle('portrait', portrait);
-    const gw = W, gh = portrait ? Math.round(H * 0.56) : H;
-    const maxW = portrait ? 200 : 420, maxH = portrait ? 260 : 200;
-    const scale = Math.max(gw / maxW, gh / maxH);
-    const vw = Math.max(64, Math.round(gw / scale)), vh = Math.max(64, Math.round(gh / scale));
-    cv.width = vw; cv.height = vh;
-    cv.style.width = gw + 'px'; cv.style.height = gh + 'px';
-    K.view = { x: 0, y: 0, w: vw, h: vh, scale };
+    const RS = K.RS;
+    const gw = W, gh = H;
+    // s = 每个美术像素占多少设备像素（整数）
+    let s = Math.floor(Math.min(gw / (MIN_W * RS), gh / (MIN_H * RS)));
+    if (s < 1) s = 1;
+    const vw = K.clamp(Math.floor(gw / (s * RS)), MIN_W, MAX_W);
+    const vh = K.clamp(Math.floor(gh / (s * RS)), MIN_H, MAX_H);
+    const cw = vw * RS, ch = vh * RS;
+    cv.width = cw; cv.height = ch;
+    const cssW = cw * s, cssH = ch * s;
+    const left = Math.round((gw - cssW) / 2), top = Math.round((gh - cssH) / 2);
+    cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
+    cv.style.left = left + 'px'; cv.style.top = top + 'px';
+    K.view = { x: left, y: top, w: vw, h: vh, scale: s * RS };
     K.ctx = cv.getContext('2d');
     K.ctx.imageSmoothingEnabled = false;
+    if (portrait && G.state === 'play') K.pause();
   }
+  K.layout = layout;
+  /** 进入全屏后锁定横屏（浏览器支持时） */
+  K.lockLandscape = function () {
+    try {
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    } catch (e) { /* 忽略 */ }
+  };
 
   // ---------- 标题场景 ----------
   let tcT = 0, tcRoom = null;
@@ -41,7 +58,7 @@
     G.state = 'title'; G.player = null;
     G.enemies.length = 0; G.bullets.length = 0; G.pickups.length = 0; G.parts.length = 0;
     G.zones.length = 0; G.texts.length = 0; G.lights.length = 0; G.slashes.length = 0; G.beams.length = 0;
-    const L = G.level = K.genLevel(1 + ((Math.random() * 3) | 0) * 3);
+    const L = G.level = K.genLevel(1 + ((Math.random() * K.BIOMES.length) | 0) * 3);
     for (let i = 0; i < L.reveal.length; i++) L.reveal[i] = L.tiles[i] ? 1 : 0;
     G.room = null; G.boss = null; G.near = null; G.pendingPerks = 0; G.nextLevel = false;
     G.cam.x = L.startX - K.view.w / 2; G.cam.y = L.startY - K.view.h / 2;
@@ -64,6 +81,7 @@
     const x = G.cam.x + Math.random() * V.w, y = G.cam.y + Math.random() * V.h;
     if (p === 'leaf') K.part({ x, y, vx: K.rnd(-16, -5), vy: K.rnd(6, 16), life: 3, col: K.pick(['#9be05a', '#4faa4b', '#6fae5a']), s: 1 });
     else if (p === 'dust') K.part({ x, y, vx: K.rnd(-4, 4), vy: K.rnd(-3, 3), life: 3, col: '#c9cfe0', s: 1 });
+    else if (p === 'star') K.part({ x, y, vx: K.rnd(-5, 5), vy: K.rnd(4, 14), life: 2.6, col: K.pick(['#8fd3ff', '#ffd95a', '#f6f7fb', '#d57ae0']), s: 1, glow: true });
     else K.part({ x, y, vx: K.rnd(-6, 6), vy: K.rnd(-22, -8), life: 2.5, col: K.pick(['#f7a440', '#e8733a', '#ffd95a']), s: 1, glow: true });
   }
 
@@ -88,7 +106,7 @@
   };
   K.victory = function () {
     G.state = 'win';
-    K.save.best = 9; K.save.wins++; K.save.kills += G.stats.kills; K.persist();
+    K.save.best = LEVELS(); K.save.wins++; K.save.kills += G.stats.kills; K.persist();
     K.audio.sfx('win');
     K.ui.showOver(true);
   };
@@ -117,7 +135,7 @@
     I.touchFire = true; I.touchAim = false;
     if (G.near) {
       const n = G.near;
-      const ok = n.kind === 'chest' || n.kind === 'portal' || (n.kind === 'shop' && p.coins >= n.ref.price) ||
+      const ok = n.kind === 'chest' || n.kind === 'portal' || n.kind === 'shrine' || (n.kind === 'shop' && p.coins >= K.shopPrice(n.ref)) ||
         (n.kind === 'weapon' && (p.weapons.indexOf(null) >= 0 || n.ref.w.rar > p.weapons[p.cur].rar));
       if (ok) I.interact = true;
     }
@@ -162,6 +180,7 @@
     }
     if (rndT > 0) { rndT -= dt; I.jx = Math.cos(rndA); I.jy = Math.sin(rndA); }
   }
+  K.botDrive = botDrive;
 
   // ---------- 主循环 ----------
   let last = 0;
@@ -194,6 +213,7 @@
     layout();
     window.addEventListener('resize', layout);
     window.addEventListener('orientationchange', () => setTimeout(layout, 120));
+    document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) K.lockLandscape(); setTimeout(layout, 60); });
     K.initInput(cv);
     K.ui.init();
     K.audio.setVol(K.settings.mus, K.settings.sfx);
@@ -220,7 +240,8 @@
       state: G.state, depth: G.depth, hp: G.player ? G.player.hp : 0, shield: G.player ? G.player.shield : 0,
       energy: G.player ? Math.round(G.player.energy) : 0, coins: G.player ? G.player.coins : 0, lvl: G.player ? G.player.lvl : 0,
       kills: G.stats.kills, enemies: G.enemies.length, bullets: G.bullets.length, parts: G.parts.length,
-      room: G.room ? G.room.type : null, active: G.room ? G.room.active : false, t: Math.round(G.stats.time), w: K.view.w, h: K.view.h
+      room: G.room ? G.room.type : null, active: G.room ? G.room.active : false, t: Math.round(G.stats.time),
+      w: K.view.w, h: K.view.h, scale: K.view.scale, cw: cv.width, ch: cv.height
     }),
     warp: (type) => {
       const L = G.level, r = L.rooms.find((x) => x.type === type && !x.visited) || L.rooms.find((x) => x.type === type);
@@ -229,6 +250,7 @@
       G.player.x = c.x; G.player.y = c.y;
       return true;
     },
+    spawn: (id) => { const p = G.player; return K.spawnEnemy(id, p.x + 40, p.y, G.room, 0.2); },
     killAll: () => { for (const e of G.enemies.slice()) K.killEnemy(e, 0, 0); }
   };
 

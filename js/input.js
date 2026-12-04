@@ -17,6 +17,10 @@
     for (const k in MOVE) if (keys[k]) { x += MOVE[k][0]; y += MOVE[k][1]; }
     I.kx = x; I.ky = y;
   }
+  function clearKeys() {
+    for (const k in keys) keys[k] = false;
+    updMove(); I.keyFire = false; I.mouseFire = false;
+  }
   window.addEventListener('keydown', (e) => {
     if (e.repeat) { if (MOVE[e.code] || e.code === 'Space' || e.code === 'Tab') e.preventDefault(); return; }
     K.audio.init(); K.audio.resume();
@@ -34,10 +38,9 @@
     if (MOVE[e.code]) updMove();
     else if (e.code === 'KeyJ') I.keyFire = false;
   });
-  window.addEventListener('blur', () => {
-    for (const k in keys) keys[k] = false;
-    updMove(); I.keyFire = false; I.mouseFire = false;
-  });
+  // 失焦 / 切后台时清掉按键状态，避免“卡键”导致一直朝一个方向走
+  window.addEventListener('blur', clearKeys);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeys(); });
 
   function setupMouse(cv) {
     cv.addEventListener('mousemove', (e) => { I.mouseX = e.clientX; I.mouseY = e.clientY; I.mouseMoved = true; });
@@ -53,15 +56,27 @@
   function setupTouch() {
     const $ = (id) => document.getElementById(id);
     const zone = $('joyZone'), base = $('joyBase'), knob = $('joyKnob');
+    if (!zone) return;
     let jid = null, ox = 0, oy = 0;
-    const MAXR = 44;
+    const MAXR = 46;
+    const jst = { locked: false };
+    const placeBase = () => { base.style.left = (ox - 56) + 'px'; base.style.top = (oy - 56) + 'px'; };
+    const applyJoy = () => {
+      const dx = I._jdx, dy = I._jdy;
+      const v = K.joyVec(dx, dy, MAXR, jst);
+      I.jx = v.x; I.jy = v.y;
+      const d = Math.hypot(dx, dy), k = d > MAXR ? MAXR / d : 1;
+      knob.style.transform = 'translate(' + (dx * k).toFixed(1) + 'px,' + (dy * k).toFixed(1) + 'px)';
+    };
     zone.addEventListener('pointerdown', (e) => {
       if (jid !== null) return;
       jid = e.pointerId;
       try { zone.setPointerCapture(jid); } catch (err) { /* ignore */ }
       ox = e.clientX; oy = e.clientY;
+      jst.locked = false;
+      I._jdx = 0; I._jdy = 0; I.jx = 0; I.jy = 0;
       base.style.display = 'block';
-      base.style.left = (ox - 56) + 'px'; base.style.top = (oy - 56) + 'px';
+      placeBase();
       knob.style.transform = 'translate(0px,0px)';
       setTouch(true);
       e.preventDefault();
@@ -69,15 +84,22 @@
     zone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== jid) return;
       let dx = e.clientX - ox, dy = e.clientY - oy;
-      const d = Math.hypot(dx, dy);
-      if (d > MAXR) { dx = dx / d * MAXR; dy = dy / d * MAXR; }
-      knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-      if (d < MAXR * 0.12) { I.jx = 0; I.jy = 0; } else { const k = Math.min(1, (d - MAXR * 0.12) / (MAXR * 0.7)); I.jx = dx / d * k; I.jy = dy / d * k; }
+      // 手指滑出很远时底座跟着走：既不会“越拖越慢”，也不用抬手重按
+      const d = Math.hypot(dx, dy), lim = MAXR * 1.5;
+      if (d > lim) {
+        const over = d - lim;
+        ox += dx / d * over; oy += dy / d * over;
+        placeBase();
+        dx = e.clientX - ox; dy = e.clientY - oy;
+      }
+      I._jdx = dx; I._jdy = dy;
+      applyJoy();
       e.preventDefault();
     });
     const jend = (e) => {
       if (e.pointerId !== jid) return;
-      jid = null; I.jx = 0; I.jy = 0;
+      jid = null; I.jx = 0; I.jy = 0; I._jdx = 0; I._jdy = 0;
+      jst.locked = false;
       base.style.display = 'none';
     };
     zone.addEventListener('pointerup', jend);
@@ -85,6 +107,7 @@
     zone.addEventListener('lostpointercapture', jend);
 
     const hold = (el, down, up) => {
+      if (!el) return;
       el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } setTouch(true); down(e); e.preventDefault(); e.stopPropagation(); });
       if (up) {
         el.addEventListener('pointerup', (e) => { up(e); e.preventDefault(); });
@@ -122,7 +145,7 @@
     I.touch = v;
     document.body.classList.toggle('touch', v);
   }
-  I.jx = 0; I.jy = 0; I.kx = 0; I.ky = 0;
+  I.jx = 0; I.jy = 0; I.kx = 0; I.ky = 0; I._jdx = 0; I._jdy = 0;
 
   /** 每帧调用：汇总移动向量与开火状态 */
   I.poll = function () {

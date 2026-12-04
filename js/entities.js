@@ -48,7 +48,10 @@
       fireCd: 0, skillCd: 0, skillT: 0, dual: false, invuln: 0, aim: 0, face: 1, walkT: 0, moving: false, moveA: 0, vx: 0, vy: 0,
       kx: 0, ky: 0, dashT: 0, dashX: 0, dashY: 0, lvl: 1, xp: 0, xpNext: 32,
       dmgMul: 1, rateMul: 1, crit: 0.05, energyMul: 1, pierce: 0, bounce: 0, magnet: 1, leech: 0, cdMul: 1,
-      shieldRegen: 1, revive: 0, killBoom: 0, coinMul: 1, perks: [], dead: false, recoil: 0, hurtFlash: 0, critBuff: 0, switchT: 0, target: null, noE: -10, slashT: 0
+      shieldRegen: 1, revive: 0, killBoom: 0, coinMul: 1, perks: [], dead: false, recoil: 0, hurtFlash: 0, critBuff: 0, switchT: 0, target: null, noE: -10, slashT: 0,
+      thorns: 0, shieldOnKill: 0, energyOnKill: 0, critMul: 1, boomHit: 0, luck: 0, discount: 1, rage: 0,
+      // 动画状态（渲染层使用）
+      blinkT: K.rnd(1, 3), squash: 0, stepT: 0, moveBlend: 0, headTilt: 0, idleT: 0, dustT: 0, lean: 0
     };
     G.stats = { kills: 0, coins: 0, time: 0, dmg: 0, rooms: 0, depth: 1 };
     G.pendingPerks = 0; G.winT = 0; G.deadT = 0;
@@ -105,16 +108,17 @@
   }
   K.activateRoom = function (r) {
     r.active = true;
-    K.setDoors(G.level, r, false);
+    K.sealRoom(G.level, r, [G.player].concat(G.enemies));
     K.audio.sfx('door');
-    r.waves = makeWaves(r.type === 'exit' ? 1.7 : 1);
+    r.waves = makeWaves(r.type === 'exit' ? 1.7 : r.type === 'arena' ? 1.5 : 1);
+    if (r.type === 'arena') r.waves.push(makeWaves(1.2)[0]);
     r.wave = 0;
     spawnWave(r);
   };
   K.activateBoss = function (r) {
     const L = G.level;
     r.active = true;
-    K.setDoors(L, r, false);
+    K.sealRoom(L, r, [G.player].concat(G.enemies));
     K.audio.sfx('door');
     const cx = (r.x0 + (r.w >> 1)) * 16 + 8, cy = (r.y0 + (r.h >> 1)) * 16 + 8;
     G.boss = K.spawnEnemy(L.biome.boss, cx, cy, r, 1.6);
@@ -140,16 +144,21 @@
       for (let i = 0; i < no; i++) K.drop('orb', cx + K.rnd(-30, 30), cy + K.rnd(-24, 24), 30);
       K.healPlayer(2);
       const f = K.roomFreeTile(L, r, cx, cy + 40, 10);
-      K.addProp(L, 'chest', Math.floor(f[0] / 16), Math.floor(f[1] / 16), { opened: false, rar: isBoss ? (K.chance(0.5) ? 4 : 3) : K.rollRarity(L.depth, 1) });
-      if (isBoss && G.depth >= 9) G.winT = 2.6;
+      K.addProp(L, 'chest', Math.floor(f[0] / 16), Math.floor(f[1] / 16), { opened: false, rar: isBoss ? (K.chance(0.5) ? 4 : 3) : K.rollRarity(L.depth, 1, p.luck) });
+      if (isBoss && G.depth >= K.BIOMES.length * 3) G.winT = 2.6;
       else { L.portal = { x: cx, y: cy, t: 0 }; K.audio.sfx('portal'); if (K.ui) K.ui.toast('传送门已开启'); }
       return;
     }
     for (let i = 0; i < K.rndi(3, 6); i++) K.drop('coin', cx + K.rnd(-24, 24), cy + K.rnd(-18, 18), 1);
     K.drop('orb', cx + K.rnd(-20, 20), cy + K.rnd(-14, 14), 20);
-    if (K.chance(0.24)) {
+    if (r.type === 'arena') {
+      // 挑战房：必掉高稀有度宝箱
+      for (let i = 0; i < 6; i++) K.drop('coin', cx + K.rnd(-24, 24), cy + K.rnd(-18, 18), 2);
       const f = K.roomFreeTile(L, r, p.x, p.y, 30);
-      K.addProp(L, 'chest', Math.floor(f[0] / 16), Math.floor(f[1] / 16), { opened: false, rar: K.rollRarity(L.depth, 0) });
+      K.addProp(L, 'chest', Math.floor(f[0] / 16), Math.floor(f[1] / 16), { opened: false, rar: K.rollRarity(L.depth, 2, p.luck) });
+    } else if (K.chance(0.24)) {
+      const f = K.roomFreeTile(L, r, p.x, p.y, 30);
+      K.addProp(L, 'chest', Math.floor(f[0] / 16), Math.floor(f[1] / 16), { opened: false, rar: K.rollRarity(L.depth, 0, p.luck) });
     }
     K.floatText(cx, cy - 20, 'CLEAR', '#9be05a', 2);
   }
@@ -162,7 +171,7 @@
         r.visited = true;
         K.revealRoom(L, r);
         G.stats.rooms++;
-        if ((r.type === 'normal' || r.type === 'exit') && !r.cleared) K.activateRoom(r);
+        if ((r.type === 'normal' || r.type === 'exit' || r.type === 'arena') && !r.cleared) K.activateRoom(r);
         else if (r.type === 'boss' && !r.cleared) K.activateBoss(r);
       }
     }
@@ -184,9 +193,17 @@
     const def = K.ENEMIES[id] || K.BOSSES[id];
     const hpMul = 1 + 0.22 * (G.depth - 1);
     const elite = !def.boss && !def.small && G.depth >= 2 && K.chance(0.06 + G.depth * 0.012);
-    const hp = Math.round(def.hp * hpMul * (elite ? 3 : 1));
+    let hp = Math.round(def.hp * hpMul * (elite ? 3 : 1));
+    let d2 = def;
+    let affix = null;
+    if (elite) {
+      affix = K.pick(K.AFFIX);
+      if (affix.id === 'tough') hp = Math.round(hp * 1.5);
+      if (affix.id === 'swift' && def.speed) d2 = Object.assign({}, def, { speed: def.speed * 1.5 });
+    }
     const e = {
-      id, def, x, y, ox: x, oy: y, velx: 0, vely: 0, r: elite ? Math.round(def.r * 1.25) : def.r, hp, maxHp: hp,
+      id, def: d2, x, y, ox: x, oy: y, velx: 0, vely: 0, r: elite ? Math.round(def.r * 1.25) : def.r, hp, maxHp: hp, affix,
+      hidden: !!def.hidden, poison: null, poisonT: 0,
       dmg: def.dmg + (G.depth >= 7 && !def.boss ? 1 : 0), elite, kx: 0, ky: 0, z: 0, face: -1, t: Math.random() * 6,
       st: 'idle', stT: 0, cd: K.rnd(0.5, 1.5), cd2: K.rnd(2.5, 5), flash: 0, freeze: 0, spawnT: delay || 0.4, dead: false,
       room, sx: 1, sy: 1, squash: 0, wob: Math.random() * 6, strafe: 0, strafeT: 0, teleT: K.rnd(2, 4), rot: Math.random() * 6,
@@ -562,6 +579,7 @@
     }
   };
 
+  K.AI = AI;
   function updateEnemies(dt) {
     const p = G.player;
     for (const e of G.enemies) {
@@ -575,6 +593,25 @@
       if (e.slow > 0) e.slow -= dt;
       if (e.spawnT > 0) { e.spawnT -= dt; continue; }
       if (e.freeze > 0) { e.freeze -= dt; continue; }
+      if (e.hidden) {
+        if (Math.hypot(p.x - e.x, p.y - e.y) < 46) {
+          e.hidden = false;
+          K.burst(e.x, e.y, 16, '#ffd95a', 90, { glow: true });
+          K.audio.sfx('chest');
+          K.floatText(e.x, e.y - 16, '!', '#d2434b', 2);
+        } else continue;
+      }
+      if (e.poison) {
+        e.poisonT -= dt;
+        if (e.poisonT <= 0) {
+          e.poisonT = 0.5;
+          K.damageEnemy(e, e.poison / 6, false, e.x, e.y, 0);
+          K.burst(e.x, e.y - 4, 3, '#9be05a', 30, { life: 0.3, glow: true });
+          e.poison -= 0.5;
+          if (e.poison <= 0) e.poison = null;
+          if (e.dead) continue;
+        }
+      }
       const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
       const ux = dx / d, uy = dy / d;
       if (!e.def.boss && e.st !== 'charge') e.face = dx < 0 ? -1 : 1;
@@ -603,7 +640,7 @@
   }
 
   K.damageEnemy = function (e, dmg, crit, sx, sy, knock) {
-    if (e.dead || e.spawnT > 0.3) return;
+    if (e.dead || e.spawnT > 0.3 || e.hidden) return;
     e.hp -= dmg;
     e.flash = 0.1;
     K.floatText(e.x + K.rnd(-5, 5), e.y - e.r - 8, Math.max(1, Math.round(dmg)), crit ? '#ffd95a' : '#f6f7fb', crit ? 2 : 1);
@@ -626,11 +663,19 @@
     K.audio.sfx(def.boss ? 'boom' : 'kill');
     if (def.ai === 'bomber') { K.explode(e.x, e.y, 36, 10, { pdmg: 2, chain: true, depth: (depth || 0) + 1 }); return; }
     if (def.boss) { K.shakeAdd(12); G.flash = 0.5; G.hitStop = 0.12; }
+    if (e.affix && e.affix.id === 'boom' && (depth || 0) < 2) K.explode(e.x, e.y, 34, 10, { pdmg: 1, chain: true, depth: (depth || 0) + 1, quiet: true });
+    if (p.shieldOnKill > 0 && K.chance(p.shieldOnKill) && p.shield < p.maxShield) { p.shield++; K.audio.sfx('shield'); }
+    if (p.energyOnKill > 0) p.energy = Math.min(p.maxEnergy, p.energy + p.energyOnKill);
+    if (e.affix && e.affix.id === 'boom' && (depth || 0) < 2) K.explode(e.x, e.y, 34, 10, { pdmg: 1, chain: true, depth: (depth || 0) + 1, quiet: true });
+    if (p.shieldOnKill > 0 && K.chance(p.shieldOnKill) && p.shield < p.maxShield) { p.shield++; K.audio.sfx('shield'); }
+    if (p.energyOnKill > 0) p.energy = Math.min(p.maxEnergy, p.energy + p.energyOnKill);
+    if (def.hidden) for (let i = 0; i < 6; i++) K.drop('coin', e.x, e.y, 2);
     const coinN = Math.round(def.coin * p.coinMul * (e.elite ? 4 : 1));
     for (let i = 0; i < Math.min(coinN, 12); i++) K.drop('coin', e.x, e.y, coinN > 12 ? Math.ceil(coinN / 12) : 1);
     if (def.orb) K.drop('orb', e.x, e.y, Math.round(def.orb * (e.elite ? 2 : 1)));
     if (!def.boss && K.chance(e.elite ? 0.5 : 0.035)) K.drop('heal', e.x, e.y, 2);
-    if (e.elite && K.chance(0.35)) K.drop('weapon', e.x, e.y, K.rollWeapon(G.depth, 1));
+    if (e.elite && K.chance(0.35)) K.drop('weapon', e.x, e.y, K.rollWeapon(G.depth, 1, p.luck));
+    if (def.hidden) { for (let i = 0; i < 6; i++) K.drop('coin', e.x, e.y, 2); }
     if (p.leech > 0 && K.chance(p.leech)) K.healPlayer(1);
     if (p.killBoom > 0 && (depth || 0) < 3) K.explode(e.x, e.y, 30, 8, { pdmg: 0, noPlayer: true, depth: (depth || 0) + 1, quiet: true });
     K.addXp(Math.round(def.xp * (e.elite ? 3 : 1)));
@@ -686,7 +731,8 @@
     if (p.energy < cost) return false;
     p.energy -= cost;
     const crit = Math.random() < p.crit || p.critBuff > 0;
-    const dmg = w.dmg * p.dmgMul * (crit ? 2 : 1);
+    const rage = 1 + p.rage * 0.6 * (1 - K.clamp(p.hp / p.maxHp, 0, 1));
+    const dmg = w.dmg * p.dmgMul * rage * (crit ? 1 + p.critMul : 1);
     const a = p.aim;
     const hx = p.x + p.face * (side ? -3 : 2), hy = p.y - 3;
     const c = Math.cos(a), s = Math.sin(a);
@@ -694,6 +740,14 @@
       G.slashes.push({ owner: p, x: p.x, y: p.y - 1, a, arc: d.arc, reach: d.reach, t: 0, dur: 0.24, hitT: 0.09, spr: d.spr, face: p.face, dmg, crit, knock: 110 * (d.knock || 1), done: false });
       p.slashT = 0.24;
       p.kx += c * 70; p.ky += s * 70;
+      if (d.quake) {
+        K.shakeAdd(5); K.audio.sfx('quake');
+        K.part({ x: p.x, y: p.y, life: 0.3, max: 0.3, ring: d.quake, col: '#e8c58f' });
+        for (const e of G.enemies.slice()) {
+          if (e.dead || e.hidden) continue;
+          if (Math.hypot(e.x - p.x, e.y - p.y) < d.quake + e.r) K.damageEnemy(e, dmg * 0.45, false, p.x, p.y, 130);
+        }
+      }
     } else if (d.type === 'beam') {
       let x = hx, y = hy, len = 0;
       while (len < d.range) {
@@ -710,7 +764,10 @@
         const px = e.x - hx, py = (e.y - e.r * 0.3) - hy;
         const proj = px * c + py * s;
         if (proj < 0 || proj > len) continue;
-        if (Math.abs(px * s - py * c) < e.r + 3) K.damageEnemy(e, dmg, crit, p.x, p.y, 20);
+        if (Math.abs(px * s - py * c) < e.r + 3) {
+          K.damageEnemy(e, dmg, crit, p.x, p.y, 20);
+          if (d.chain) chain(e, { chain: d.chain, dmg });
+        }
       }
       G.beams.push({ x1: hx, y1: hy, x2: x, y2: y, t: 0.09, max: 0.09, col: d.col });
     } else {
@@ -723,7 +780,8 @@
         K.spawnBullet({
           x: mx, y: my, vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp, dmg, crit, life: d.range / sp, r: d.type === 'flame' ? 4 : (d.br || 2),
           col: d.col, team: 0, pierce: d.type === 'flame' ? 99 : w.pierce + p.pierce, bounce: w.bounce + p.bounce, explode: d.explode,
-          slow: d.slow, chain: d.chain, rot: d.rot, flame: d.type === 'flame', hit: null
+          spr: d.spr, slow: d.slow, chain: d.chain, rot: d.rot, flame: d.type === 'flame', hit: null,
+          poison: d.poison, homing: d.homing, boomerang: d.boomerang
         });
         // 贴脸时枪口已在敌人身后：补一次近身判定
         const nb = G.bullets[G.bullets.length - 1];
@@ -819,8 +877,22 @@
       p.kx *= f; p.ky *= f;
       p.vx = mx * sp; p.vy = my * sp;
     }
-    if (moving) { p.walkT += dt * 9; p.moveA = Math.atan2(my, mx); } else p.walkT = 0;
+    if (moving) {
+      p.walkT += dt * 9; p.moveA = Math.atan2(my, mx);
+      p.dustT -= dt;
+      if (p.dustT <= 0) {
+        p.dustT = 0.26;
+        K.part({ x: p.x - Math.sign(mx || p.face) * 3, y: p.y + p.r - 1, vx: -mx * 14, vy: -7, life: 0.28, col: '#c9cfe0', s: 1 });
+      }
+    } else p.walkT = 0;
     p.moving = moving;
+    // 动画状态（渲染层使用）：移动混合、步伐相位、眨眼、倾斜、受击挤压
+    p.moveBlend = K.lerp(p.moveBlend, moving ? 1 : 0, Math.min(1, dt * 14));
+    p.stepT = moving ? p.walkT : 0;
+    p.lean = K.lerp(p.lean, moving ? K.clamp(mx, -1, 1) : 0, Math.min(1, dt * 10));
+    p.blinkT -= dt;
+    if (p.blinkT <= 0) p.blinkT = K.rnd(2.2, 4.6);
+    if (p.squash > 0) p.squash -= dt;
     computeAim(p, moving);
     const ca = Math.cos(p.aim);
     if (ca > 0.15) p.face = 1; else if (ca < -0.15) p.face = -1;
@@ -841,7 +913,14 @@
     while (d > 0 && p.shield > 0) { p.shield--; d--; absorbed++; }
     if (absorbed) { K.audio.sfx('shield'); K.burst(p.x, p.y - 4, 8, '#8fd3ff', 80, { glow: true }); }
     if (d > 0) { p.hp -= d; K.audio.sfx('hurt'); K.burst(p.x, p.y - 4, 10, '#d2434b', 90); }
-    p.invuln = 0.75; p.hurtFlash = 0.25;
+    p.invuln = 0.75; p.hurtFlash = 0.25; p.squash = 0.22;
+    if (p.thorns > 0) {
+      for (const e of G.enemies.slice()) {
+        if (e.dead || e.hidden) continue;
+        if (Math.hypot(e.x - p.x, e.y - p.y) < 44 + e.r) K.damageEnemy(e, p.thorns, false, p.x, p.y, 90);
+      }
+      K.part({ x: p.x, y: p.y, life: 0.25, max: 0.25, ring: 40, col: '#9be05a' });
+    }
     G.stats.dmg += dmg;
     K.shakeAdd(5 + dmg);
     K.vibrate(40 + dmg * 20);
@@ -886,7 +965,22 @@
       b.life -= dt;
       if (b.life <= 0) { if (b.explode) K.explode(b.x, b.y, b.explode, b.dmg, {}); G.bullets.splice(i, 1); continue; }
       if (b.rot) b.ang += dt * 18;
-      if (b.homing && b.life > 0.4) {
+      if (b.boomerang) {
+        b.bt = (b.bt || 0) + dt;
+        if (b.bt > 0.36) {
+          const dx = p.x - b.x, dy = p.y - 3 - b.y, d = Math.hypot(dx, dy) || 1;
+          b.vx = K.lerp(b.vx, dx / d * 300, dt * 9); b.vy = K.lerp(b.vy, dy / d * 300, dt * 9);
+          if (d < 9) { G.bullets.splice(i, 1); continue; }
+        }
+      } else if (b.homing && b.team === 0 && b.life > 0.12) {
+        const t = K.findTarget(b.x, b.y, 140);
+        if (t) {
+          const sp = Math.hypot(b.vx, b.vy), cur = Math.atan2(b.vy, b.vx), want = Math.atan2(t.y - b.y, t.x - b.x);
+          const na = cur + K.clamp(K.angDiff(want, cur), -b.homing * dt, b.homing * dt);
+          b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
+        }
+      }
+      if (b.homing && b.team === 1 && b.life > 0.4) {
         const sp = Math.hypot(b.vx, b.vy), cur = Math.atan2(b.vy, b.vx), want = Math.atan2(p.y - b.y, p.x - b.x);
         const na = cur + K.clamp(K.angDiff(want, cur), -b.homing * dt, b.homing * dt);
         b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
@@ -921,8 +1015,16 @@
             if (e.dead || e.spawnT > 0.3) continue;
             if (b.hit && b.hit.has(e)) continue;
             if (Math.hypot(e.x - b.x, (e.y - e.r * 0.3) - b.y) < e.r + b.r) {
+              if (e.def.shield && !b.flame && b.vx * e.face < 0) {
+                K.burst(b.x, b.y, 4, '#f6f7fb', 70, { life: 0.2 });
+                K.audio.sfx('shield');
+                e.squash = 0.12;
+                gone = true; break;
+              }
               if (b.explode) { K.explode(b.x, b.y, b.explode, b.dmg, {}); gone = true; break; }
               K.damageEnemy(e, b.dmg, b.crit, b.x - b.vx, b.y - b.vy, 45);
+              if (b.poison) { e.poison = Math.max(e.poison || 0, b.poison); if (!e.poisonT) e.poisonT = 0.5; }
+              if (p.boomHit > 0 && Math.random() < p.boomHit) K.explode(b.x, b.y, 24, b.dmg, { noPlayer: true, quiet: true });
               if (b.slow) e.slow = Math.max(e.slow, b.slow);
               if (b.chain) chain(e, b);
               if (b.pierce > 0) { b.pierce--; (b.hit || (b.hit = new Set())).add(e); }
@@ -1053,6 +1155,11 @@
       const d = Math.hypot(pr.x - p.x, pr.y - p.y);
       if (d < bd + 4) { bd = d; best = { kind: 'chest', ref: pr }; }
     }
+    for (const pr of L.props) {
+      if (pr.dead || pr.type !== 'shrine' || pr.used) continue;
+      const d = Math.hypot(pr.x - p.x, pr.y - p.y);
+      if (d < bd + 6) { bd = d; best = { kind: 'shrine', ref: pr }; }
+    }
     for (const s of L.shop) {
       if (s.sold) continue;
       const d = Math.hypot(s.x - p.x, s.y + 6 - p.y);
@@ -1065,6 +1172,7 @@
     G.near = best;
     if (I.interact && best) doInteract(best);
   }
+  K.shopPrice = function (s) { return Math.max(1, Math.round(s.price * (G.player ? G.player.discount : 1))); };
   function doInteract(n) {
     const p = G.player, L = G.level;
     if (n.kind === 'weapon') {
@@ -1086,14 +1194,14 @@
       for (let i = 0; i < K.rndi(4, 8); i++) K.drop('coin', pr.x, pr.y, 1);
       K.drop('orb', pr.x, pr.y, 25);
     } else if (n.kind === 'shop') {
-      const s = n.ref;
-      if (p.coins < s.price) { K.audio.sfx('noenergy'); if (K.ui) K.ui.toast('金币不足'); return; }
-      p.coins -= s.price; s.sold = true;
+      const s = n.ref, price = K.shopPrice(s);
+      if (p.coins < price) { K.audio.sfx('noenergy'); if (K.ui) K.ui.toast('金币不足'); return; }
+      p.coins -= price; s.sold = true;
       K.audio.sfx('coin');
       if (s.kind === 'heal') K.healPlayer(4);
       else if (s.kind === 'energy') { p.energy = p.maxEnergy; K.audio.sfx('orb'); }
       else if (s.kind === 'shield') { p.maxShield += 1; p.shield = p.maxShield; K.audio.sfx('pickup'); }
-      else if (s.kind === 'weapon') K.drop('weapon', s.x, s.y + 8, K.rollWeapon(L.depth, 2));
+      else if (s.kind === 'weapon') K.drop('weapon', s.x, s.y + 8, K.rollWeapon(L.depth, 2, p.luck));
       else if (s.kind === 'perk') {
         const pk = K.pick(K.PERKS.filter((x) => !x.once || !p.perks.includes(x.id)));
         pk.apply(p); p.perks.push(pk.id);
@@ -1101,6 +1209,16 @@
         K.audio.sfx('levelup');
       }
       K.burst(s.x, s.y, 12, '#ffd95a', 80, { glow: true });
+    } else if (n.kind === 'shrine') {
+      const pr = n.ref;
+      pr.used = true;
+      const pool = K.PERKS.filter((x) => !x.once || !p.perks.includes(x.id));
+      const pk = K.pick(pool);
+      pk.apply(p); p.perks.push(pk.id);
+      K.audio.sfx('levelup');
+      K.burst(pr.x, pr.y - 6, 24, '#ffd95a', 100, { glow: true, life: 0.7 });
+      if (K.ui) K.ui.toast('神龛赐福：' + pk.name);
+      K.healPlayer(2);
     } else if (n.kind === 'portal') {
       K.audio.sfx('portal');
       G.fadeTo = 1; G.fadeSpeed = 3; G.nextLevel = true;

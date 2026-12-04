@@ -26,7 +26,16 @@
     wand: { name: '学徒法杖', spr: 'w_wand', mx: 9, type: 'gun', dmg: 3, rate: 3.5, energy: 0, speed: 240, spread: 0.06, pellets: 1, range: 180, sfx: 'magic', col: '#d57ae0', br: 2 },
     shuriken: { name: '手里剑', spr: 'w_shuriken', mx: 5, type: 'gun', dmg: 6, rate: 4, energy: 0, speed: 300, spread: 0.05, pellets: 1, range: 150, bounce: 2, rot: true, sfx: 'throw', col: '#c9cfe0', br: 2 },
     sword: { name: '骑士剑', spr: 'w_sword', mx: 16, type: 'melee', dmg: 12, rate: 2.6, energy: 0, reach: 28, arc: 1.9, sfx: 'swing' },
-    gsword: { name: '巨剑', spr: 'w_gsword', mx: 19, type: 'melee', dmg: 26, rate: 1.5, energy: 0, reach: 38, arc: 2.5, knock: 1.7, sfx: 'swing2' }
+    gsword: { name: '巨剑', spr: 'w_gsword', mx: 19, type: 'melee', dmg: 26, rate: 1.5, energy: 0, reach: 38, arc: 2.5, knock: 1.7, sfx: 'swing2' },
+    // ---- 扩充 ----
+    crossbow: { name: '穿甲弩', spr: 'w_crossbow', mx: 13, type: 'gun', dmg: 15, rate: 1.7, energy: 3, speed: 400, spread: 0, pellets: 1, range: 300, pierce: 4, sfx: 'sniper', col: '#e8c58f', br: 2 },
+    grenade: { name: '榴弹炮', spr: 'w_grenade', mx: 11, type: 'gun', dmg: 20, rate: 1.1, energy: 4, speed: 200, spread: 0.03, pellets: 1, range: 210, bounce: 3, explode: 36, sfx: 'rocket', col: '#9be05a', br: 3 },
+    missile: { name: '追踪导弹', spr: 'w_missile', mx: 14, type: 'gun', dmg: 13, rate: 1.5, energy: 4, speed: 150, spread: 0, pellets: 1, range: 320, explode: 30, homing: 5, sfx: 'rocket', col: '#d2434b', br: 3 },
+    boomerang: { name: '回旋镖', spr: 'w_boomerang', mx: 5, type: 'gun', dmg: 9, rate: 2.2, energy: 0, speed: 250, spread: 0, pellets: 1, range: 150, pierce: 99, rot: true, boomerang: true, sfx: 'throw', col: '#c48a52', br: 4 },
+    tesla: { name: '电弧枪', spr: 'w_tesla', mx: 12, type: 'beam', dmg: 4, rate: 6, energy: 2, range: 170, chain: 4, sfx: 'zap', col: '#fff2a6' },
+    saw: { name: '链锯', spr: 'w_saw', mx: 5, type: 'gun', dmg: 5, rate: 5, energy: 2, speed: 230, spread: 0.02, pellets: 1, range: 190, pierce: 99, bounce: 4, rot: true, sfx: 'saw', col: '#a8abb5', br: 4 },
+    dart: { name: '毒镖', spr: 'w_dart', mx: 13, type: 'gun', dmg: 5, rate: 3.4, energy: 1, speed: 300, spread: 0.03, pellets: 1, range: 200, poison: 3, sfx: 'throw', col: '#9be05a', br: 2 },
+    hammer: { name: '战锤', spr: 'w_hammer', mx: 18, type: 'melee', dmg: 30, rate: 1.2, energy: 0, reach: 34, arc: 2.6, knock: 2.2, quake: 32, sfx: 'swing2' }
   };
   K.WEAPON_IDS = Object.keys(K.WEAPONS);
   K.DROP_IDS = K.WEAPON_IDS.filter((id) => id !== 'wand');
@@ -40,14 +49,14 @@
       pierce: (d.pierce || 0) + (rar >= 4 ? 1 : 0), bounce: d.bounce || 0
     };
   };
-  K.rollRarity = function (depth, min) {
-    const r = Math.random() + depth * 0.035;
+  K.rollRarity = function (depth, min, luck) {
+    const r = Math.random() + depth * 0.035 + (luck || 0) * 0.06;
     let v = r < 0.5 ? 0 : r < 0.78 ? 1 : r < 0.93 ? 2 : r < 0.99 ? 3 : 4;
     return Math.max(min || 0, v);
   };
-  K.rollWeapon = function (depth, minRar) {
+  K.rollWeapon = function (depth, minRar, luck) {
     const id = K.pick(K.DROP_IDS);
-    return K.makeWeapon(id, K.rollRarity(depth, minRar));
+    return K.makeWeapon(id, K.rollRarity(depth, minRar, luck));
   };
 
   K.CLASSES = [
@@ -65,7 +74,14 @@
     }
   ];
 
-  // ai: hop | fly | shoot | melee | charge | leap | cast | turret | bomber
+  /** 精英词缀 */
+  K.AFFIX = [
+    { id: 'swift', name: '疾速', col: '#8fd3ff' },
+    { id: 'tough', name: '坚韧', col: '#ffd95a' },
+    { id: 'boom', name: '爆裂', col: '#e8733a' }
+  ];
+
+  // ai: hop | fly | shoot | melee | charge | leap | cast | turret | bomber | spore | support | guard | swoop | mimic | golem | wisp | blink
   const E = K.ENEMIES = {
     slime: { name: '史莱姆', frames: ['slime0', 'slime1'], r: 6, hp: 16, dmg: 1, ai: 'hop', cost: 1, xp: 3, coin: 1, orb: 10, col: '#4faa4b' },
     slimeI: { name: '冰史莱姆', frames: ['slimeI0', 'slimeI1'], r: 6, hp: 26, dmg: 1, ai: 'hop', cost: 1, xp: 4, coin: 1, orb: 10, col: '#4fa4f4' },
@@ -85,13 +101,34 @@
     turret: { name: '石像魔眼', frames: ['turret'], r: 7, hp: 48, dmg: 2, ai: 'turret', cd: 2.6, bs: 80, cost: 3, xp: 6, coin: 3, orb: 20, col: '#8b8fa3' },
     bomber: { name: '炸弹鬼', frames: ['bomber'], r: 6, hp: 14, dmg: 3, ai: 'bomber', speed: 80, cost: 2, xp: 4, coin: 2, orb: 10, col: '#e8733a' },
     wraith: { name: '怨灵', frames: ['wraith'], r: 6, hp: 22, dmg: 1, ai: 'fly', speed: 56, cost: 2, xp: 5, coin: 2, orb: 14, col: '#c9cfe0', fly: true, through: true },
-    imp: { name: '炎魔小鬼', frames: ['imp'], r: 5, hp: 24, dmg: 2, ai: 'shoot', speed: 55, range: 100, cd: 1.4, bs: 120, spread: 3, cost: 3, xp: 6, coin: 3, orb: 16, col: '#d2434b' }
+    imp: { name: '炎魔小鬼', frames: ['imp'], r: 5, hp: 24, dmg: 2, ai: 'shoot', speed: 55, range: 100, cd: 1.4, bs: 120, spread: 3, cost: 3, xp: 6, coin: 3, orb: 16, col: '#d2434b' },
+    // ---- 扩充：森林 ----
+    shroom: { name: '孢子菇', frames: ['shroom0', 'shroom1'], r: 6, hp: 20, dmg: 1, ai: 'spore', cost: 2, xp: 4, coin: 2, orb: 10, col: '#d2434b' },
+    shaman: { name: '萨满', frames: ['shaman'], r: 6, hp: 28, dmg: 1, ai: 'support', speed: 34, cd: 3.2, bs: 90, cost: 3, xp: 7, coin: 3, orb: 18, col: '#9a4bc2', weapon: 'w_wand' },
+    // ---- 扩充：墓穴 ----
+    guard: { name: '盾卫', frames: ['guard'], r: 7, hp: 55, dmg: 2, ai: 'guard', speed: 40, cost: 3, xp: 7, coin: 3, orb: 16, col: '#8b8fa3', weapon: 'w_sword', shield: true },
+    gargoyle: { name: '石像鬼', frames: ['gargoyle0', 'gargoyle1'], r: 6, hp: 30, dmg: 2, ai: 'swoop', speed: 62, cost: 3, xp: 6, coin: 3, orb: 14, col: '#8b8fa3', fly: true },
+    mimic: { name: '宝箱怪', frames: ['mimic0', 'mimic1'], r: 7, hp: 45, dmg: 3, ai: 'mimic', speed: 92, cost: 2, xp: 10, coin: 8, orb: 20, col: '#8f5b34', hidden: true },
+    // ---- 扩充：熔火 ----
+    golem: { name: '熔岩巨像', frames: ['golem0', 'golem1'], r: 9, hp: 110, dmg: 3, ai: 'golem', speed: 26, cost: 5, xp: 14, coin: 6, orb: 26, col: '#e8733a' },
+    wisp: { name: '烈焰精魂', frames: ['wisp0', 'wisp1'], r: 5, hp: 18, dmg: 2, ai: 'wisp', speed: 85, cost: 2, xp: 5, coin: 2, orb: 12, col: '#f7a440', fly: true },
+    assassin: { name: '暗影刺客', frames: ['assassin'], r: 6, hp: 36, dmg: 3, ai: 'blink', speed: 78, cost: 4, xp: 10, coin: 4, orb: 20, col: '#5b2a6b', weapon: 'w_sword' },
+    // ---- 扩充：星陨圣所 ----
+    starSlime: { name: '星尘史莱姆', frames: ['starSlime0', 'starSlime1'], r: 6, hp: 40, dmg: 2, ai: 'hop', cost: 1, xp: 6, coin: 2, orb: 12, col: '#d57ae0' },
+    starBat: { name: '星辉蝠', frames: ['starBat0', 'starBat1'], r: 5, hp: 26, dmg: 2, ai: 'fly', speed: 82, cost: 1, xp: 5, coin: 2, orb: 10, col: '#4fa4f4', fly: true },
+    starSkel: { name: '星骸卫士', frames: ['starSkel'], r: 6, hp: 60, dmg: 3, ai: 'melee', speed: 62, cost: 2, xp: 8, coin: 3, orb: 14, col: '#ffd95a', weapon: 'w_sword' },
+    starWraith: { name: '星辉怨灵', frames: ['starWraith'], r: 6, hp: 34, dmg: 2, ai: 'fly', speed: 62, cost: 2, xp: 7, coin: 3, orb: 16, col: '#8fd3ff', fly: true, through: true },
+    starMage: { name: '星语术士', frames: ['starMage'], r: 6, hp: 44, dmg: 3, ai: 'cast', speed: 34, cd: 2.1, bs: 118, cost: 3, xp: 9, coin: 4, orb: 20, col: '#4fa4f4' },
+    starShaman: { name: '星辉萨满', frames: ['starShaman'], r: 6, hp: 40, dmg: 2, ai: 'support', speed: 36, cd: 2.8, bs: 100, cost: 3, xp: 9, coin: 4, orb: 20, col: '#8fd3ff', weapon: 'w_wand' },
+    starGolem: { name: '星核巨像', frames: ['starGolem0', 'starGolem1'], r: 9, hp: 150, dmg: 3, ai: 'golem', speed: 28, cost: 5, xp: 16, coin: 7, orb: 28, col: '#4fa4f4' },
+    starAssassin: { name: '星影刺客', frames: ['starAssassin'], r: 6, hp: 48, dmg: 3, ai: 'blink', speed: 84, cost: 4, xp: 12, coin: 5, orb: 22, col: '#9a4bc2', weapon: 'w_sword' }
   };
 
   K.BOSSES = {
     bossSlime: { name: '史莱姆之王', frames: ['bossSlime'], r: 15, hp: 520, dmg: 2, ai: 'bossSlime', xp: 60, coin: 40, orb: 90, col: '#4faa4b', boss: true, summon: 'slimeS' },
     bossNecro: { name: '死灵大祭司', frames: ['bossNecro'], r: 13, hp: 920, dmg: 2, ai: 'bossNecro', xp: 110, coin: 60, orb: 130, col: '#9a4bc2', boss: true, summon: 'skeleton' },
-    bossDemon: { name: '熔火领主', frames: ['bossDemon'], r: 14, hp: 1500, dmg: 3, ai: 'bossDemon', xp: 220, coin: 110, orb: 220, col: '#d2434b', boss: true, summon: 'imp' }
+    bossDemon: { name: '熔火领主', frames: ['bossDemon'], r: 14, hp: 1500, dmg: 3, ai: 'bossDemon', xp: 220, coin: 110, orb: 220, col: '#d2434b', boss: true, summon: 'imp' },
+    bossStar: { name: '星烬君主', frames: ['bossStar'], r: 14, hp: 2100, dmg: 3, ai: 'bossStar', xp: 320, coin: 160, orb: 300, col: '#ffd95a', boss: true, summon: 'starBat' }
   };
 
   K.BIOMES = [
@@ -101,9 +138,9 @@
       brick: ['#6b8b76', '#5a7764', '#7fa088'], mortar: '#3a5244', top: ['#20362c', '#1a2e25', '#284235'],
       ambient: [122, 132, 152], torch: '#ffb04a', particle: 'leaf',
       pools: [
-        [['slime', 5], ['bat', 3], ['goblin', 2]],
-        [['slime', 3], ['bat', 4], ['goblin', 4], ['spider', 3], ['boar', 2]],
-        [['slime', 3], ['bat', 3], ['goblin', 3], ['boar', 3], ['spider', 3]]
+        [['slime', 5], ['bat', 3], ['goblin', 2], ['shroom', 3]],
+        [['slime', 3], ['bat', 4], ['goblin', 4], ['spider', 3], ['boar', 2], ['shroom', 3], ['shaman', 2]],
+        [['slime', 3], ['bat', 3], ['goblin', 3], ['boar', 3], ['spider', 3], ['shaman', 2]]
       ],
       boss: 'bossSlime'
     },
@@ -113,9 +150,9 @@
       brick: ['#66668a', '#565678', '#7b7ba0'], mortar: '#35354f', top: ['#21213a', '#1b1b30', '#2a2a47'],
       ambient: [110, 112, 150], torch: '#7fd6ff', particle: 'dust',
       pools: [
-        [['slimeI', 4], ['batI', 4], ['skeleton', 3], ['spider', 3]],
-        [['skeleton', 4], ['spider', 3], ['dmage', 2], ['wraith', 3], ['batI', 2], ['slimeI', 2]],
-        [['skeleton', 4], ['dmage', 3], ['wraith', 3], ['turret', 2], ['batI', 3]]
+        [['slimeI', 4], ['batI', 4], ['skeleton', 3], ['spider', 3], ['guard', 2]],
+        [['skeleton', 4], ['spider', 3], ['dmage', 2], ['wraith', 3], ['batI', 2], ['slimeI', 2], ['gargoyle', 3], ['mimic', 1]],
+        [['skeleton', 4], ['dmage', 3], ['wraith', 3], ['turret', 2], ['batI', 3], ['guard', 3], ['gargoyle', 2]]
       ],
       boss: 'bossNecro'
     },
@@ -125,11 +162,23 @@
       brick: ['#7a4c3c', '#68402f', '#91604b'], mortar: '#3d241d', top: ['#281a1a', '#201414', '#33211f'],
       ambient: [150, 112, 104], torch: '#ff7a3a', particle: 'ember',
       pools: [
-        [['slimeF', 4], ['skelE', 3], ['imp', 2], ['bomber', 3]],
-        [['skelE', 3], ['imp', 3], ['bomber', 3], ['dmageF', 2], ['spiderF', 3], ['goblinE', 3]],
-        [['imp', 3], ['dmageF', 3], ['turret', 3], ['bomber', 3], ['skelE', 3], ['spiderF', 3]]
+        [['slimeF', 4], ['skelE', 3], ['imp', 2], ['bomber', 3], ['wisp', 3]],
+        [['skelE', 3], ['imp', 3], ['bomber', 3], ['dmageF', 2], ['spiderF', 3], ['goblinE', 3], ['golem', 1], ['assassin', 2]],
+        [['imp', 3], ['dmageF', 3], ['turret', 3], ['bomber', 3], ['skelE', 3], ['spiderF', 3], ['golem', 2], ['wisp', 3]]
       ],
       boss: 'bossDemon'
+    },
+    {
+      id: 'star', name: '星陨圣所', music: 'star',
+      floor: ['#3a3566', '#332e5a', '#463f78'], speck: ['#8fd3ff', '#221d40', '#ffd95a'],
+      brick: ['#5a4f9a', '#4a4084', '#6f63b4'], mortar: '#2a2350', top: ['#1c1838', '#161230', '#262048'],
+      ambient: [118, 118, 172], torch: '#b48cff', particle: 'star',
+      pools: [
+        [['starSlime', 4], ['starBat', 4], ['starSkel', 3], ['wisp', 3]],
+        [['starSkel', 4], ['starMage', 3], ['starWraith', 3], ['starShaman', 2], ['starBat', 3], ['assassin', 2]],
+        [['starGolem', 2], ['starMage', 3], ['starAssassin', 3], ['starWraith', 3], ['starShaman', 2], ['starBat', 3], ['wisp', 3]]
+      ],
+      boss: 'bossStar'
     }
   ];
 
@@ -150,6 +199,16 @@
     { id: 'skillcd', name: '技能精通', desc: '技能冷却 -25%', icon: 'sk_mage', apply: (p) => { p.cdMul *= 0.75; } },
     { id: 'coin', name: '贪婪', desc: '金币掉落 +50%', icon: 'coin0', apply: (p) => { p.coinMul *= 1.5; } },
     { id: 'boom', name: '爆裂', desc: '击杀敌人时产生爆炸', icon: 'tnt', once: true, apply: (p) => { p.killBoom += 1; } },
-    { id: 'revive', name: '不屈', desc: '死亡时复活一次并回满生命', icon: 'heart', once: true, apply: (p) => { p.revive += 1; } }
+    { id: 'revive', name: '不屈', desc: '死亡时复活一次并回满生命', icon: 'heart', once: true, apply: (p) => { p.revive += 1; } },
+    // ---- 扩充 ----
+    { id: 'thorns', name: '荆棘甲', desc: '受伤时对周围敌人造成 6 点伤害', icon: 'w_saw', apply: (p) => { p.thorns += 6; } },
+    { id: 'shieldkill', name: '以战养盾', desc: '击杀敌人时 25% 几率回复 1 点护盾', icon: 'shield', apply: (p) => { p.shieldOnKill += 0.25; } },
+    { id: 'energykill', name: '能量回收', desc: '击杀敌人回复 4 点能量', icon: 'orb', apply: (p) => { p.energyOnKill += 4; } },
+    { id: 'critdmg', name: '毁灭', desc: '暴击伤害 +50%', icon: 'bolt', apply: (p) => { p.critMul += 0.5; } },
+    { id: 'boomhit', name: '爆破弹', desc: '子弹命中时 20% 几率爆炸', icon: 'tnt', apply: (p) => { p.boomHit += 0.2; } },
+    { id: 'lucky', name: '幸运星', desc: '武器稀有度提升，商店价格 -20%', icon: 'coin0', apply: (p) => { p.luck += 1; p.discount *= 0.8; } },
+    { id: 'hp2', name: '铁壁', desc: '生命上限 +4 并回满', icon: 'heart', apply: (p) => { p.maxHp += 4; p.hp = p.maxHp; } },
+    { id: 'swift', name: '轻羽', desc: '移动速度 +8%，拾取范围 +50%', icon: 'sk_rogue', apply: (p) => { p.speed *= 1.08; p.magnet *= 1.5; } },
+    { id: 'rage', name: '狂怒', desc: '生命越少伤害越高（最高 +60%）', icon: 'ic_attack', apply: (p) => { p.rage += 1; } }
   ];
 })();

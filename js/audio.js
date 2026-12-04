@@ -83,6 +83,8 @@
     throw() { noise({ dur: 0.09, vol: 0.18, f0: 2500, f1: 5000, type: 'bandpass', q: 2 }); },
     swing() { noise({ dur: 0.14, vol: 0.28, f0: 600, f1: 3000, type: 'bandpass', q: 1.2 }); },
     swing2() { noise({ dur: 0.22, vol: 0.34, f0: 300, f1: 2600, type: 'bandpass', q: 1 }); tone({ type: 'sine', f0: 90, f1: 60, dur: 0.18, vol: 0.3 }); },
+    saw() { noise({ dur: 0.11, vol: 0.16, f0: 4200, f1: 2600, type: 'bandpass', q: 3 }); tone({ type: 'sawtooth', f0: 240, f1: 200, dur: 0.1, vol: 0.1 }); },
+    quake() { noise({ dur: 0.35, vol: 0.42, f0: 500, f1: 60 }); tone({ type: 'sine', f0: 90, f1: 28, dur: 0.34, vol: 0.55 }); },
     hit() { noise({ dur: 0.05, vol: 0.2, f0: 3000, f1: 800 }); tone({ type: 'sine', f0: 220, f1: 90, dur: 0.06, vol: 0.24 }); },
     kill() { tone({ f0: 420, f1: 90, dur: 0.16, vol: 0.16 }); noise({ dur: 0.14, vol: 0.22, f0: 2400, f1: 300 }); },
     coin() { tone({ f0: 988, dur: 0.06, vol: 0.1 }); tone({ f0: 1319, dur: 0.14, vol: 0.1, delay: 0.06 }); },
@@ -128,7 +130,8 @@
     forest: { bpm: 128, root: 50, scale: SC.dorian, prog: [0, 3, 6, 4], seed: 23, drums: 2, bass: [0, 3, 6, 8, 11, 14] },
     crypt: { bpm: 116, root: 52, scale: SC.phryg, prog: [0, 1, 5, 0], seed: 37, drums: 1, bass: [0, 8, 10, 14] },
     magma: { bpm: 140, root: 48, scale: SC.harm, prog: [0, 5, 3, 4], seed: 51, drums: 2, bass: [0, 3, 6, 8, 11, 14] },
-    boss: { bpm: 158, root: 54, scale: SC.minor, prog: [0, 0, 5, 4], seed: 67, drums: 3, bass: [0, 2, 4, 6, 8, 10, 12, 14] }
+    boss: { bpm: 158, root: 54, scale: SC.minor, prog: [0, 0, 5, 4], seed: 67, drums: 3, bass: [0, 2, 4, 6, 8, 10, 12, 14] },
+    star: { bpm: 134, root: 55, scale: SC.harm, prog: [0, 4, 2, 6], seed: 83, drums: 2, bass: [0, 3, 6, 8, 11, 14] }
   };
   const RHY = [
     [1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0],

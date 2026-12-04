@@ -7,12 +7,19 @@
   const MENUS = ['title', 'class', 'perk', 'pause', 'over', 'set', 'help'];
   let toastT = 0, titleT = 0, back = 'title', promptKey = '', cdKey = '', wasPlay = false;
 
-  function iconCanvas(name, scale) {
+  /** 按整数倍放大显示，避免非整数缩放造成的像素错位 */
+  function fitCanvas(cv, maxPx) {
+    const k = Math.max(1, Math.floor(maxPx / cv.width));
+    cv.style.width = (cv.width * k) + 'px';
+    cv.style.height = (cv.height * k) + 'px';
+    return cv;
+  }
+  function iconCanvas(name) {
     const s = K.S(name);
-    const cv = K.canvas(s.c.width * scale, s.c.height * scale);
+    const cv = K.canvas(s.aw, s.ah);
     const g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
-    g.drawImage(s.c, 0, 0, cv.width, cv.height);
+    g.drawImage(s.c, 0, 0);
     cv.className = 'px';
     return cv;
   }
@@ -44,7 +51,7 @@
     K.CLASSES.forEach((c) => {
       const b = document.createElement('button');
       b.className = 'card';
-      b.appendChild(iconCanvas(c.spr + '0', 5));
+      b.appendChild(fitCanvas(K.heroCanvas(c.id, 1), window.innerHeight < 420 ? 56 : 112));
       const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name;
       const st = document.createElement('div'); st.className = 'st';
       st.textContent = '生命 ' + c.hp + ' · 护盾 ' + c.shield + ' · 能量 ' + c.energy;
@@ -131,7 +138,7 @@
     picks.forEach((pk) => {
       const b = document.createElement('button');
       b.className = 'card';
-      b.appendChild(iconCanvas(pk.icon, 5));
+      b.appendChild(fitCanvas(iconCanvas(pk.icon), window.innerHeight < 420 ? 56 : 88));
       const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = pk.name;
       const ds = document.createElement('div'); ds.className = 'ds'; ds.textContent = pk.desc;
       b.append(nm, ds);
@@ -165,7 +172,8 @@
     }
     if (n.kind === 'chest') return '打开宝箱';
     if (n.kind === 'portal') return '进入传送门';
-    if (n.kind === 'shop') return '购买 ' + SHOP_NAME[n.ref.kind] + '（' + n.ref.price + ' 金币）';
+    if (n.kind === 'shop') return '购买 ' + SHOP_NAME[n.ref.kind] + '（' + K.shopPrice(n.ref) + ' 金币）';
+    if (n.kind === 'shrine') return '向神龛祈祷（免费强化 + 回复生命）';
     return '';
   }
 

@@ -6,6 +6,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#07060c">
+<meta name="screen-orientation" content="landscape">
+<meta name="x5-orientation" content="landscape">
 <title>星烬骑士 · 像素肉鸽</title>
 <style>
   :root { --ink: #14121f; --gold: #ffd95a; --panel: #2b2738; --line: #3d3a52; }
@@ -50,8 +52,21 @@
   body.portrait #btnSkill { bottom: calc(40px + env(safe-area-inset-bottom)); }
   body.portrait #btnSwap { bottom: calc(156px + env(safe-area-inset-bottom)); }
   body.portrait #btnInteract { bottom: calc(124px + env(safe-area-inset-bottom)); }
-  #pad { position: fixed; left: 0; right: 0; bottom: 0; top: 56%; background: #100e18; border-top: 3px solid #2b2738; display: none; z-index: 1; }
-  body.portrait #pad { display: block; }
+  #pad { display: none; }
+  /* ---------- 强制横屏：竖屏时盖住画面并提示旋转 ---------- */
+  #rotate {
+    position: fixed; inset: 0; display: none; place-items: center; z-index: 60; background: #07060c;
+    text-align: center; padding: 24px; color: #f6f7fb;
+  }
+  body.portrait #rotate { display: grid; }
+  #rotate .ph {
+    width: 96px; height: 160px; margin: 0 auto 18px; border: 5px solid #ffd95a; border-radius: 14px; position: relative;
+    animation: turn 1.8s ease-in-out infinite alternate;
+  }
+  #rotate .ph::after { content: ""; position: absolute; left: 50%; bottom: 9px; width: 26px; height: 5px; margin-left: -13px; background: #ffd95a; border-radius: 3px; }
+  #rotate .t1 { font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #ffd95a; }
+  #rotate .t2 { margin-top: 8px; font-size: 14px; color: #c9cfe0; letter-spacing: 1px; }
+  @keyframes turn { from { transform: rotate(0deg); } to { transform: rotate(-90deg); } }
 
   /* ---------- HUD 文字 ---------- */
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
@@ -131,6 +146,7 @@
 <body>
 <canvas id="game"></canvas>
 <div id="pad"></div>
+<div id="rotate"><div><div class="ph"></div><div class="t1">请把设备横过来</div><div class="t2">星烬骑士只支持横屏游玩</div></div></div>
 
 <div id="touch">
   <div id="joyZone"></div>
@@ -215,7 +231,8 @@
     <div class="help">
       <b>手机</b>：左下拖动摇杆移动；右下大按钮开火（自动瞄准最近的敌人，按住并拖动可手动瞄准）；技能、换武器、拾取/购买/开门按钮在旁。<br>
       <b>电脑</b>：WASD / 方向键移动；鼠标左键瞄准开火，或按 J 自动瞄准开火；空格 / K 技能；Q / Tab 换武器；E / F 交互；Esc / P 暂停。<br>
-      <b>玩法</b>：清空房间的敌人后门会打开；护盾脱战自动恢复，武器消耗能量；升级时三选一强化；击败每层 Boss 后进入传送门，共 3 个生态区 9 层。
+      <b>玩法</b>：清空房间的敌人后门会打开；护盾脱战自动恢复，武器消耗能量；升级时三选一强化；神龛免费赐福、挑战房必掉高稀有度宝箱；击败每层 Boss 后进入传送门，共 4 个生态区 12 层。<br>
+      <b>横屏</b>：本游戏为横屏设计，竖持设备时会自动暂停并提示旋转；点「全屏」后会自动锁定横屏。
     </div>
     <button class="btn" data-act="helpback">明白了</button>
   </div>
@@ -223,11 +240,13 @@
 
 <script src="js/util.js"></script>
 <script src="js/art.js"></script>
+<script src="js/art2.js"></script>
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/input.js"></script>
 <script src="js/dungeon.js"></script>
 <script src="js/entities.js"></script>
+<script src="js/ai2.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/game.js"></script>
