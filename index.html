@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07060c">
+<title>星烬骑士 · 像素肉鸽</title>
+<style>
+  :root { --ink: #14121f; --gold: #ffd95a; --panel: #2b2738; --line: #3d3a52; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #07060c; color: #f6f7fb;
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: none;
+  }
+  #game { position: fixed; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+  /* ---------- 触屏控件 ---------- */
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 5; }
+  body.touch.playing #touch { display: block; }
+  #joyZone { position: absolute; left: 0; top: 28%; width: 52%; bottom: 0; pointer-events: auto; }
+  body.portrait #joyZone { top: 56%; width: 60%; }
+  #joyBase {
+    position: fixed; width: 112px; height: 112px; border-radius: 50%; display: none; pointer-events: none;
+    border: 3px solid rgba(255, 255, 255, .38); background: rgba(20, 18, 31, .28);
+  }
+  #joyKnob {
+    position: absolute; left: 29px; top: 29px; width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(255, 255, 255, .62); border: 3px solid rgba(20, 18, 31, .7);
+  }
+  .tbtn {
+    position: absolute; pointer-events: auto; border-radius: 50%; padding: 0; display: grid; place-items: center;
+    background: rgba(20, 18, 31, .55); border: 3px solid rgba(255, 255, 255, .5); color: #fff; font: inherit;
+  }
+  .tbtn canvas { width: 56%; height: 56%; }
+  .tbtn.on, .tbtn:active { background: rgba(255, 217, 90, .5); border-color: #ffd95a; transform: scale(.94); }
+  #btnAttack { right: calc(20px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 92px; height: 92px; }
+  #btnSkill { right: calc(124px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 62px; height: 62px; overflow: hidden; }
+  #btnSwap { right: calc(26px + env(safe-area-inset-right)); bottom: calc(130px + env(safe-area-inset-bottom)); width: 54px; height: 54px; }
+  #btnInteract { right: calc(104px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); width: 60px; height: 60px; display: none; border-color: #ffd95a; animation: pulse .8s infinite alternate; }
+  #btnInteract.show { display: grid; }
+  @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(255, 217, 90, .7); } to { box-shadow: 0 0 0 9px rgba(255, 217, 90, 0); } }
+  #btnSkill .cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(10, 8, 18, .78) calc(var(--cd, 0) * 360deg), transparent 0); pointer-events: none; }
+  #btnSkill .cdt { position: absolute; font-size: 20px; font-weight: 800; text-shadow: 0 2px 0 #14121f; pointer-events: none; }
+  #btnPause { right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); width: 38px; height: 38px; display: grid; }
+  body.portrait #btnAttack { bottom: calc(48px + env(safe-area-inset-bottom)); }
+  body.portrait #btnSkill { bottom: calc(40px + env(safe-area-inset-bottom)); }
+  body.portrait #btnSwap { bottom: calc(156px + env(safe-area-inset-bottom)); }
+  body.portrait #btnInteract { bottom: calc(124px + env(safe-area-inset-bottom)); }
+  #pad { position: fixed; left: 0; right: 0; bottom: 0; top: 56%; background: #100e18; border-top: 3px solid #2b2738; display: none; z-index: 1; }
+  body.portrait #pad { display: block; }
+
+  /* ---------- HUD 文字 ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
+  #bossbar { position: absolute; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: 36%; max-width: 420px; display: none; text-align: center; }
+  #bossbar.on { display: block; }
+  #bossbar .nm { font-size: 13px; font-weight: 800; letter-spacing: 2px; text-shadow: 0 2px 0 #14121f, 0 0 6px #d2434b; margin-bottom: 3px; }
+  #bossbar .bar { height: 10px; background: #14121f; border: 2px solid #14121f; box-shadow: 0 0 0 1px #5a5872; }
+  #bossbar .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(#ff7b7b, #d2434b); transition: width .12s linear; }
+  #prompt {
+    position: absolute; left: 50%; bottom: calc(40px + env(safe-area-inset-bottom)); transform: translateX(-50%); white-space: nowrap;
+    font-size: 14px; font-weight: 700; padding: 6px 12px; background: rgba(20, 18, 31, .86); border: 2px solid #f6f7fb;
+    box-shadow: 0 3px 0 #14121f; display: none;
+  }
+  #prompt.on { display: block; }
+  body.portrait #prompt { bottom: calc(44% + 44px); }
+  #toast {
+    position: absolute; top: 20%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 16px; font-weight: 800;
+    padding: 6px 14px; background: rgba(20, 18, 31, .86); border: 2px solid #ffd95a; color: #ffd95a; opacity: 0; transition: opacity .25s;
+  }
+  #toast.on { opacity: 1; }
+  #titlecard { position: absolute; top: 15%; left: 0; right: 0; text-align: center; opacity: 0; transition: opacity .5s; }
+  #titlecard.on { opacity: 1; }
+  #titlecard .big { font-size: clamp(30px, 8vw, 54px); font-weight: 900; letter-spacing: 6px; text-shadow: 3px 3px 0 #14121f, 0 0 18px rgba(255, 217, 90, .55); }
+  #titlecard .sub { margin-top: 6px; font-size: clamp(14px, 3.4vw, 20px); letter-spacing: 8px; color: #c9cfe0; text-shadow: 2px 2px 0 #14121f; }
+
+  /* ---------- 菜单 ---------- */
+  .menu { position: fixed; inset: 0; display: none; place-items: center; background: rgba(7, 6, 12, .78); z-index: 10; padding: 12px; overflow: auto; }
+  .menu.on { display: grid; }
+  #menu-title { background: radial-gradient(ellipse at center, rgba(7, 6, 12, .12), rgba(7, 6, 12, .72)); }
+  .box { text-align: center; max-width: 100%; }
+  .logo {
+    font-size: clamp(40px, 11vw, 84px); font-weight: 900; letter-spacing: 8px; color: #ffd95a; margin: 0 0 4px;
+    text-shadow: 4px 4px 0 #14121f, 8px 8px 0 #d2434b, 0 0 30px rgba(255, 217, 90, .45);
+  }
+  .tag { font-size: clamp(13px, 3vw, 18px); letter-spacing: 6px; color: #c9cfe0; margin-bottom: 26px; text-shadow: 2px 2px 0 #14121f; }
+  .h2 { font-size: clamp(22px, 5vw, 34px); font-weight: 900; letter-spacing: 4px; margin: 0 0 16px; text-shadow: 3px 3px 0 #14121f; }
+  .btn {
+    display: block; width: min(260px, 80vw); margin: 10px auto; padding: 12px 18px; font: inherit; font-size: 18px; font-weight: 800; letter-spacing: 3px;
+    color: #14121f; background: #ffd95a; border: 3px solid #14121f; box-shadow: 0 5px 0 #14121f, inset 0 -4px 0 rgba(0, 0, 0, .16); cursor: pointer;
+  }
+  .btn.alt { background: #c9cfe0; }
+  .btn.red { background: #ef7d57; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #14121f; }
+  .btn.small { width: auto; display: inline-block; margin: 6px 4px; padding: 8px 14px; font-size: 15px; }
+  .cards { display: flex; gap: 10px; justify-content: center; align-items: stretch; flex-wrap: nowrap; }
+  .card {
+    width: min(170px, 30vw); background: var(--panel); border: 3px solid #14121f; box-shadow: 0 5px 0 #14121f; padding: 10px 8px;
+    cursor: pointer; color: #f6f7fb; font: inherit; text-align: center;
+  }
+  .card:active { transform: translateY(3px); box-shadow: 0 2px 0 #14121f; }
+  .card.sel { border-color: #ffd95a; }
+  .card canvas { width: min(88px, 20vw); height: min(88px, 20vw); }
+  .card .nm { font-size: clamp(15px, 3.6vw, 20px); font-weight: 800; margin: 4px 0; }
+  .card .ds { font-size: clamp(11px, 2.6vw, 13px); color: #c9cfe0; line-height: 1.45; }
+  .card .st { font-size: 12px; color: #ffd95a; margin: 4px 0; }
+  .stats { display: grid; grid-template-columns: auto auto; gap: 4px 18px; justify-content: center; margin: 12px 0 18px; font-size: 16px; }
+  .stats b { color: #ffd95a; text-align: left; }
+  .stats span { text-align: right; color: #c9cfe0; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(320px, 86vw); margin: 10px auto; font-size: 15px; }
+  .row input[type=range] { flex: 1; accent-color: #ffd95a; }
+  .help { width: min(460px, 92vw); text-align: left; font-size: 14px; line-height: 1.7; color: #c9cfe0; background: var(--panel); border: 3px solid #14121f; padding: 12px 16px; margin: 0 auto 12px; }
+  .help b { color: #ffd95a; }
+  .best { margin-top: 14px; font-size: 13px; color: #8b8fa3; letter-spacing: 2px; }
+  @media (max-height: 420px) {
+    .logo { font-size: clamp(30px, 10vh, 50px); }
+    .tag { margin-bottom: 10px; }
+    .btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 420px; margin: 0 auto; }
+    .btns .btn { width: 190px; margin: 0; padding: 9px 10px; font-size: 16px; }
+    .btn { padding: 8px 14px; margin: 6px auto; font-size: 16px; }
+    .card canvas { width: 56px; height: 56px; }
+    .card { padding: 6px; }
+    .h2 { margin-bottom: 8px; }
+    .best { margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="pad"></div>
+
+<div id="touch">
+  <div id="joyZone"></div>
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <button id="btnAttack" class="tbtn"><canvas class="px" data-ic="ic_attack" width="12" height="10"></canvas></button>
+  <button id="btnSkill" class="tbtn"><canvas class="px" data-ic="sk_knight" width="12" height="12"></canvas><div class="cd"></div><span class="cdt"></span></button>
+  <button id="btnSwap" class="tbtn"><canvas class="px" data-ic="ic_swap" width="12" height="10"></canvas></button>
+  <button id="btnInteract" class="tbtn"><canvas class="px" data-ic="ic_interact" width="10" height="12"></canvas></button>
+</div>
+
+<div id="hud">
+  <button id="btnPause" class="tbtn"><canvas class="px" data-ic="ic_pause" width="10" height="9"></canvas></button>
+  <div id="bossbar"><div class="nm"></div><div class="bar"><i></i></div></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+  <div id="titlecard"><div class="big"></div><div class="sub"></div></div>
+</div>
+
+<div id="menu-title" class="menu on">
+  <div class="box">
+    <h1 class="logo">星烬骑士</h1>
+    <div class="tag">像素肉鸽 · 地牢射击</div>
+    <div class="btns">
+      <button class="btn" data-act="play">开始冒险</button>
+      <button class="btn alt" data-act="help">操作说明</button>
+      <button class="btn alt" data-act="set">设置</button>
+      <button class="btn alt" data-act="fs">全屏</button>
+    </div>
+    <div class="best" id="best"></div>
+  </div>
+</div>
+
+<div id="menu-class" class="menu">
+  <div class="box">
+    <h2 class="h2">选择英雄</h2>
+    <div class="cards" id="classCards"></div>
+    <button class="btn alt small" data-act="back">返回</button>
+  </div>
+</div>
+
+<div id="menu-perk" class="menu">
+  <div class="box">
+    <h2 class="h2">升级！选择强化</h2>
+    <div class="cards" id="perkCards"></div>
+  </div>
+</div>
+
+<div id="menu-pause" class="menu">
+  <div class="box">
+    <h2 class="h2">暂停</h2>
+    <button class="btn" data-act="resume">继续</button>
+    <button class="btn alt" data-act="set">设置</button>
+    <button class="btn alt" data-act="help">操作说明</button>
+    <button class="btn red" data-act="quit">返回标题</button>
+  </div>
+</div>
+
+<div id="menu-over" class="menu">
+  <div class="box">
+    <h2 class="h2" id="overTitle">你倒下了</h2>
+    <div class="stats" id="overStats"></div>
+    <button class="btn" data-act="again">再来一次</button>
+    <button class="btn alt" data-act="quit">返回标题</button>
+  </div>
+</div>
+
+<div id="menu-set" class="menu">
+  <div class="box">
+    <h2 class="h2">设置</h2>
+    <div class="row"><span>音乐</span><input type="range" id="volMus" min="0" max="100"></div>
+    <div class="row"><span>音效</span><input type="range" id="volSfx" min="0" max="100"></div>
+    <div class="row"><span>动态光照</span><button class="btn alt small" id="tgLight"></button></div>
+    <div class="row"><span>屏幕震动</span><button class="btn alt small" id="tgShake"></button></div>
+    <div class="row"><span>震动反馈</span><button class="btn alt small" id="tgVib"></button></div>
+    <button class="btn" data-act="setback">确定</button>
+  </div>
+</div>
+
+<div id="menu-help" class="menu">
+  <div class="box">
+    <h2 class="h2">操作说明</h2>
+    <div class="help">
+      <b>手机</b>：左下拖动摇杆移动；右下大按钮开火（自动瞄准最近的敌人，按住并拖动可手动瞄准）；技能、换武器、拾取/购买/开门按钮在旁。<br>
+      <b>电脑</b>：WASD / 方向键移动；鼠标左键瞄准开火，或按 J 自动瞄准开火；空格 / K 技能；Q / Tab 换武器；E / F 交互；Esc / P 暂停。<br>
+      <b>玩法</b>：清空房间的敌人后门会打开；护盾脱战自动恢复，武器消耗能量；升级时三选一强化；击败每层 Boss 后进入传送门，共 3 个生态区 9 层。
+    </div>
+    <button class="btn" data-act="helpback">明白了</button>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/art.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/dungeon.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

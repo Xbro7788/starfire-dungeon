@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>精灵预览</title>
+<style>
+  body { margin: 0; background: #2b2738; color: #c9cfe0; font: 12px monospace; }
+  canvas { image-rendering: pixelated; display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="js/util.js"></script>
+<script src="js/art.js"></script>
+<script>
+  const names = Object.keys(K.ART);
+  const SC = 6, COLW = 150;
+  const cols = Math.max(1, Math.floor(innerWidth / COLW));
+  const rows = Math.ceil(names.length / cols);
+  const c = document.getElementById('c');
+  c.width = innerWidth; c.height = rows * 110;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = '#3d3a52'; g.fillRect(0, 0, c.width, c.height);
+  const bad = [];
+  names.forEach((n, i) => {
+    const a = K.ART[n];
+    const w = a.rows[0].length;
+    a.rows.forEach((r, j) => { if (r.length !== w) bad.push(n + ' 行' + j + ' 宽度' + r.length + '≠' + w); });
+    const x = (i % cols) * COLW + 10, y = Math.floor(i / cols) * 110 + 6;
+    g.fillStyle = '#4a4860'; g.fillRect(x, y, 130, 92);
+    const s = K.S(n);
+    g.drawImage(s.c, x + 4, y + 4, s.c.width * SC, s.c.height * SC);
+    g.fillStyle = '#fff'; g.fillText(n + ' ' + w + 'x' + a.rows.length, x + 2, y + 106);
+  });
+  window.__bad = bad;
+  document.title = bad.length ? 'BAD ' + bad.length : 'OK ' + names.length;
+</script>
+</body>
+</html>
